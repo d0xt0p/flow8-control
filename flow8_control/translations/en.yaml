@@ -1,0 +1,46 @@
+configuration:
+  midi_device:
+    name: "USB MIDI port"
+    description: "auto finds FLOW 8 automatically. Alternatively enter a raw-MIDI path, such as /dev/snd/midiC1D0. The MIDI device access selector takes precedence when set."
+  midi_access:
+    name: "MIDI device access"
+    description: "Optional: select the FLOW 8 raw-MIDI node so Supervisor grants access to it. This selection overrides USB MIDI port. Leave empty when automatic detection works."
+  bluetooth_address:
+    name: "FLOW 8 Bluetooth address"
+    description: "MAC address of the BLE control interface. Leave empty for discovery. A successful connection remembers the address. Set it explicitly when multiple mixers are present."
+  poll_interval:
+    name: "State polling interval, seconds"
+    description: "Request a full state dump every 5–300 seconds; default 15. Commands also request an extra refresh. This is not the audio meter refresh rate."
+  state_timeout:
+    name: "State expiry, seconds"
+    description: "Age after which a dump is stale; default 40. Must exceed the polling interval. Commands requiring feedback are blocked when readings expire."
+  mqtt_enabled:
+    name: "Home Assistant integration through MQTT"
+    description: "Publish controls, sensors, switches and buttons through MQTT Discovery. The web panel can work without MQTT. DEMO never starts MQTT."
+  demo_mode:
+    name: "Demonstration mode"
+    description: "Simulate a mixer for exploring the panel. USB, BLE and MQTT workers remain off and the real mixer is unchanged. Turn off to control hardware."
+  diagnostics_enabled:
+    name: "Save diagnostic dump"
+    description: "Save the last raw mixer dump in app data and enable its download through Ingress. Off by default. Dumps can contain private channel labels and settings; review before sharing."
+  meter_context:
+    name: "Meter context — development only"
+    description: "Leave empty. A verified BLE meter subscription packet as hexadecimal bytes. Real VU calibration is pending in this beta; entering a packet does not enable a calibrated meter."
+  mqtt_host:
+    name: "MQTT broker address"
+    description: "Leave empty to use the Supervisor MQTT service. For a manual broker, enter its hostname or IP without mqtt:// and configure the port, credentials and TLS below."
+  mqtt_port:
+    name: "MQTT broker port"
+    description: "Manual broker port; default 1883. Set your broker TLS port separately when enabling TLS, often 8883. Automatic mode uses the Supervisor service port."
+  mqtt_username:
+    name: "MQTT username"
+    description: "Manual broker username, used only when a broker address is set. Automatic mode uses Supervisor service credentials."
+  mqtt_password:
+    name: "MQTT password"
+    description: "Manual broker password, used only when a broker address is set. Never included in the web state API. Exclude it from public bug reports."
+  mqtt_tls:
+    name: "MQTT TLS encryption"
+    description: "Enable TLS with certificate verification for a manual broker. Configure its port separately. Automatic mode uses Supervisor service settings."
+  mqtt_discovery_prefix:
+    name: "MQTT Discovery prefix"
+    description: "Default homeassistant; must match HA MQTT discovery settings. Changing this does not remove old retained discovery messages and may leave old entities."

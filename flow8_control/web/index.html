@@ -23,6 +23,12 @@
     </div>
     <div id="demoNotice" class="notice hidden">ДЕМОРЕЖИМ · Фейдеры и кнопки меняют только имитацию. Реальная громкость и настройки микшера не меняются.</div>
     <div id="offlineNotice" class="notice warning hidden">Нет свежих данных. Положение регуляторов — последнее известное; команды уровня временно недоступны.</div>
+    <section class="quick-controls" aria-label="Быстрое управление микрофонами">
+      <div><strong>CH1 · MIC 1</strong><button id="quickMute1" disabled>Mute CH1</button><button id="quickPhantom1" disabled>+48 V CH1</button></div>
+      <div><strong>CH2 · MIC 2</strong><button id="quickMute2" disabled>Mute CH2</button><button id="quickPhantom2" disabled>+48 V CH2</button></div>
+      <p>Mute и питание — отдельно. После изменения +48 V канал остаётся заглушённым.</p>
+    </section>
+    <div id="commandStatus" class="command-status" role="status" aria-live="polite"></div>
 
     <section class="mixer-shell" aria-label="Панель FLOW 8, вид сверху">
 <div class="mixer"><svg class="hardware-art" viewBox="0 0 1500 1132" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif" aria-hidden="true">
@@ -389,7 +395,8 @@
 <use href="#screwShape" x="1420" y="1044"/>
 </svg>
 <div id="channelStrips" class="channel-strips"></div>
-<button id="allMute" class="hardware-hit" style="--x:805;--y:527;--w:100;--h:72" aria-label="Заглушить все входы" title="Заглушить все входы"></button>
+<button id="allMute" class="hardware-hit" style="--x:805;--y:527;--w:100;--h:72" aria-label="FX Mute: короткое нажатие; Mute всех входов: долгое" title="Коротко: FX Mute. Долго: заглушить входы / вернуть прежние Mute."></button>
+<button id="phonesHit" class="hardware-hit" style="--x:1300;--y:560;--w:115;--h:100" aria-label="PHONES: управление пока недоступно" title="PHONES: управление пока не реализовано"></button>
 <button id="tap" class="hardware-hit" style="--x:974;--y:527;--w:100;--h:72" aria-label="TAP tempo" title="TAP tempo"></button>
 <button class="hardware-hit" style="--x:805;--y:639;--w:100;--h:75" data-fx="fx1" aria-label="Выбрать FX1"></button>
 <button class="hardware-hit" style="--x:805;--y:722;--w:100;--h:75" data-fx="fx2" aria-label="Выбрать FX2"></button>
@@ -402,10 +409,10 @@
 <input id="masterRange" class="master-hit" style="--x:1131;--y:817;--w:278;--h:276" type="range" min="0" max="127" step="1" value="0" aria-label="Уровень MAIN" disabled>
 </div>
 </section>
-<div class="surface-toolbar"><div class="layer-controls"><label for="layerSelect">Слой фейдеров</label><select id="layerSelect"><option value="main">MAIN</option><option value="mon1">MON 1 · посылы</option><option value="mon2">MON 2 · посылы</option><option value="fx1">FX 1 · посылы</option><option value="fx2">FX 2 · посылы</option></select><span id="meterStatus">Индикаторы: нет данных</span></div><div><button id="snapshotsJump">▦ Снапшоты</button><button id="channelMenu">Параметры канала</button><button id="outputMenu">Шины и FX</button><button id="metersMenu">Индикаторы</button></div></div>
+<div class="mute-toolbar"><button id="inputMuteToggle" disabled>ALL · заглушить входы</button><button id="fxMuteOff" disabled>FX · снять Mute</button><span id="muteStatus">Mute: ожидание состояния</span><small>Кнопка корпуса: коротко — FX, долго — входы. Возврат ALL сохраняет прежние Mute отдельных каналов; FX управляется отдельно.</small></div><div class="surface-toolbar"><div class="layer-controls"><label for="layerSelect">Слой фейдеров</label><select id="layerSelect"><option value="main">MAIN</option><option value="mon1">MON 1 · посылы</option><option value="mon2">MON 2 · посылы</option><option value="fx1">FX 1 · посылы</option><option value="fx2">FX 2 · посылы</option></select><span id="meterStatus">Индикаторы: нет данных</span></div><div><button id="snapshotsJump">▦ Снапшоты</button><button id="channelMenu">Параметры канала</button><button id="outputMenu">Шины и FX</button><button id="metersMenu">Индикаторы</button></div></div>
 
     <section id="snapshotPanel" class="snapshot-panel" aria-label="Снапшоты микшера"><div class="section-heading"><div><span class="eyebrow">ОДНО КАСАНИЕ — ДРУГОЙ РЕЖИМ</span><h2>Снапшоты</h2></div><p id="snapshotDescription">Внутренние слоты микшера · 1–15</p></div><div id="snapshotBank" class="snapshot-bank"></div><p id="lastCommand" class="last-command">Снапшот не выбран. Текущий номер не считывается.</p></section>
-    <footer class="page-footer"><span>FLOW 8 CONTROL <b>0.9.0-beta.1</b></span><span id="feedbackNote">Уровни — из микшера. Mute, Solo и +48 V — команды без подтверждения состояния.</span></footer>
+    <footer class="page-footer"><span>FLOW 8 CONTROL <b>0.9.0-beta.2</b></span><span id="feedbackNote">Уровни — из микшера. Mute, Solo и +48 V — команды без подтверждения состояния.</span></footer>
   </main>
 
   <dialog id="channelDialog"><form method="dialog"><button class="dialog-close" aria-label="Закрыть">×</button></form>
@@ -415,6 +422,7 @@
     <div id="channelActions"></div><div id="advancedControls"></div>
     <p id="phantomNote" class="dialog-note hidden">+48 V: сначала подтверждённый Mute, затем питание. Канал остаётся заглушённым. После стабилизации питания включите звук отдельно.</p>
   </dialog>
+  <dialog id="phonesDialog"><form method="dialog"><button class="dialog-close" aria-label="Закрыть PHONES">×</button></form><h2>PHONES</h2><p>Удалённая регулировка наушников в этой бете не реализована. Используйте ручку PHONES на микшере.</p><p>Неподвижная ручка на схеме не показывает фактическую громкость наушников.</p></dialog>
   <dialog id="meterDialog"><form method="dialog"><button class="dialog-close" aria-label="Закрыть индикаторы">×</button></form><h2>Сигнальные индикаторы</h2><p id="meterDetails"></p><p id="meterFlags"></p><p class="dialog-note">Уровень фейдера не является уровнем сигнала. Шкала L/R и CLIP включаются только после проверки декодирования потока.</p></dialog>
   <div id="toast" class="toast hidden" role="status"></div>
 </body>

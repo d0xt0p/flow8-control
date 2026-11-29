@@ -1,26 +1,25 @@
-# Validation — 0.9.0-beta.1
+# Validation — 0.9.0-beta.2
 
-Date: 2026-11-29. This document distinguishes executed tests from implemented but unverified features.
+Date:2026-11-29. Beta1 baseline is documented in the previous release.
 
-## Executed
+## Executed locally
 
-- HA OS 18.4 / Supervisor 2026.11.0 / Core 2026.11.3, amd64: local source build and installation succeeded. Service health reports 0.9.0-beta.1.
-- DEMO: workers do not open USB, BLE or MQTT. Ingress, HTTP commands, WebSocket state and browser reconnection work.
-- Hardware: USB 1397:050d raw MIDI, cached BLE authentication and MQTT connected. Ten fader levels read successfully.
-- Read-only snapshot-name request returned four stored names and unknown/empty remaining slots. No snapshot was recalled or overwritten during beta testing.
-- Hardware HTTP USB input level: MIDI 100 → 98, confirmed by a newer dump, restored to 100 and read back.
-- Native HA MQTT number entity: USB MIDI 100 → 99 → 100; both states confirmed by the application dump. All other level CCs matched their initial values afterward.
-- Advanced Discovery entities appeared on the real HA device page with version 0.9.0-beta.1, read values and unavailable MON2 processing sensors.
-- Unit/integration suite covers MIDI bounds, invalid payloads, phantom interlock, partial decoding, unknown feedback, DEMO isolation, Ingress URLs, MQTT discovery/republication and stale feedback.
-- Browser smoke checks cover 1440/600/390-pixel viewports, parameter dialogs, fader layers, FX presets, snapshot history and cancelling queued writes on disconnect.
+- 56 pytest checks, including native child-device Discovery, both USB IDs, ambiguous MIDI rejection, reversible FX requests and restoring previous channel mutes: PASS.
+- 12 core protocol/controller checks: PASS.
+- Browser smoke against standalone preview and real DEMO HTTP/WebSocket with an Ingress prefix: PASS. Includes short MUTE ON/OFF, long group mute/restore, visible phantom control, PHONES explanation, fader layers, snapshot requests, reconnect and viewport1440/600/390.
+- All15schema options have both Russian and English labels/descriptions.
+- Public bundle excludes handoffs, raw hardware dumps and installation options; privacy scan passed.
 
-## Still pending
+## Hardware diagnosis
 
-- aarch64 container build in CI and hardware verification on an ARM host.
-- Each extended parameter must be compared against FLOW Mix or the mixer. A plausible decoded value alone does not validate an offset.
-- Physical Mute/Solo/phantom testing, snapshot recall/recovery, cable/BLE/MQTT outage tests and host reboot.
-- Calibrated signal-meter subscription, routing, dB scale, CLIP and peak hold. Hardware signal bars remain off.
-- MON2 processing feedback, Phones control, full routing, renaming and snapshot saving.
-- Physical phone usability.
+The host still exposed a FLOW8 raw-MIDI port while beta1 reported it missing. Its current USB identity was1397:050c; beta1 accepted only the previously observed1397:050d. An explicit MIDI device option restored fresh USB/BLE/MQTT feedback. Beta2 accepts both identities and still rejects unrelated or ambiguous ports. The cause of identity switching has not been established.
 
-Raw dumps, user channel/snapshot names, addresses and credentials are private test evidence and are excluded from the public source bundle. No microphone power or microphone channel level was changed during the beta tests.
+## Pending acceptance at source preparation
+
+- Exact beta2 HA build, automatic USB selection and native child-device migration.
+- CI Python/browser/native amd64+aarch64 jobs.
+- Physical Mute/phantom and snapshot recall are not exercised by automated hardware tests. DEMO/unit tests do not replace per-control hardware verification.
+- Real VU/CLIP/peak hold, MON2 processing feedback and PHONES control remain pending.
+- Physical insertion detection is under investigation. ACTIVE/HIDDEN and presence of audio are not treated as proof of a plugged jack. The analog connector drawing remains unchanged.
+
+Input-group restore is session-only and is cleared by a successful snapshot request or process restart. Explicit app Mute/phantom commands override stored restore intent; phantom leaves its channel muted even on timeout. FX requests are labeled as requests because global FX Mute readback is unmapped. Device-based HA automations may require selecting a child device after migration; entity unique IDs and discovery topics are preserved.

@@ -7,6 +7,8 @@ let activeChannel = "ch1";
 let socket;
 let reconnectTimer;
 let serverAvailable = false;
+const pendingQuick = new Set();
+let muteTimer, longMute = false;
 const edits = new Map();
 const queued = new Map();
 const labels = ["MIC 1", "MIC 2", "INPUT 3", "INPUT 4", "5 / 6", "7 / 8"];
@@ -53,21 +55,27 @@ function notify(text, error=false) {
   notify.timer = setTimeout(() => toast.classList.add("hidden"), 3600);
 }
 async function send(command, silent=false) {
+  const abort = new AbortController();
+  const timeout = setTimeout(()=>abort.abort(),15000);
   try {
-    if (command.op !== "sync" && !canCommand(command.op === "level")) {
+    if (command.op !== "sync" && !canCommand(!(command.op === "all_mute" || command.op === "mute" && command.value))) {
       throw new Error("Команда недоступна: проверьте подключение и свежесть состояния");
     }
-    const response = await fetch("api/command", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(command)});
+    commandStatus("Отправка: " + commandLabel(command));
+    const response = await fetch("api/command", {method:"POST", signal:abort.signal, headers:{"Content-Type":"application/json"}, body:JSON.stringify(command)});
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Команда отклонена");
+    commandStatus(state?.mode === "demo" ? "DEMO · команда выполнена в имитации" : "Отправлено: " + commandLabel(command) + ". Ожидаем чтение состояния.");
     if (!silent) notify(state?.mode === "demo" ? "DEMO: изменена имитация. Микшер не управляется." : "Команда отправлена · ждём подтверждение состояния");
     return true;
   } catch (error) {
-    notify(error.message, true);
+    const message=error.name==='AbortError' ? 'Нет ответа за 15 с. Результат неизвестен; прочитайте состояние перед повтором.' : error.message;
+    commandStatus(message,true);notify(message, true);
     return false;
-  }
+  } finally { clearTimeout(timeout); }
 }
-function canCommand(needsFeedback=false) {
+function commandStatus(text,error=false){$("#commandStatus").textContent=text;$("#commandStatus").classList.toggle("error",error);}
+function canCommand(needsFeedback=true) {
   return Boolean(serverAvailable && state && (state.mode === "demo" || state.connection.usb) && (!needsFeedback || state.fresh));
 }
 function rangeCommand(key,value){
@@ -158,6 +166,7 @@ function render(newState) {
   $("#feedbackNote").textContent=demo ? "DEMO: уровни и индикаторы имитируются. USB, Bluetooth и MQTT не используются." : "Показаны прочитанные значения. Поля карты протокола, ещё не проверенные на устройстве, отмечены в параметрах.";
   $("#snapshotDescription").textContent=demo ? "Имитация слотов · 1–15" : "Внутренние слоты микшера · 1–15";
   $("#offlineNotice").classList.toggle("hidden",state.fresh);
+  $("#offlineNotice").textContent=state.error ? `Нет свежих данных: ${state.error}. Повторное подключение выполняется автоматически; старые значения не подтверждают текущее состояние.` : "Нет свежих данных. Показано последнее известное состояние; управление временно ограничено.";
   $("#modeBadge").textContent=demo ? "ДЕМОРЕЖИМ" : "FLOW 8 · USB + BLE";
   $("#modeBadge").classList.toggle("demo",demo);
   for(const [id,key] of [["usbStatus","usb"],["bleStatus","ble"],["mqttStatus","mqtt"]]) {
@@ -181,12 +190,13 @@ function render(newState) {
   $("#artAppLed").setAttribute("fill", demo ? "#c8a665" : state.connection.ble ? "#6ddce4" : "#617579");
   renderLevels();
   renderMeter();
+  renderQuickControls();
   renderAge();
 }
 function commandLabel(command) {
   const target=state?.levels[command.target]?.name || command.target?.toUpperCase() || "";
   if(command.op==="parameter")return `${target}: ${state.catalog?.[command.target]?.[command.parameter]?.label || command.parameter} → ${command.value}`;
-  return ({level:`${target} → MIDI ${command.value}`,mute:`${target}: Mute ${command.value ? "вкл." : "выкл."}`,solo:`${target}: Solo ${command.value ? "вкл." : "выкл."}`,phantom:`${target}: +48 V ${command.value ? "вкл." : "выкл."}`,all_mute:"заглушить все входы",clear_solo:"снять Solo со всех входов",sync:"прочитать состояние",tap:"TAP tempo",fx_mute:`FX Mute ${command.value ? "вкл." : "выкл."}`})[command.op] || command.op;
+  return ({level:`${target} → MIDI ${command.value}`,mute:`${target}: Mute ${command.value ? "вкл." : "выкл."}`,solo:`${target}: Solo ${command.value ? "вкл." : "выкл."}`,phantom:`${target}: +48 V ${command.value ? "вкл." : "выкл."}`,all_mute:"заглушить все входы и FX",input_mute_group:command.value ? "ALL: заглушить входы" : "ALL: вернуть прежние Mute",clear_solo:"снять Solo со всех входов",sync:"прочитать состояние",tap:"TAP tempo",fx_mute:`FX Mute ${command.value ? "вкл." : "выкл."}`})[command.op] || command.op;
 }
 function renderAge() {
   if(!state?.last_sync) return;
@@ -277,7 +287,40 @@ $('#tap').addEventListener('click',()=>send({op:'tap'},true));
 for(const id of ['metersMenu','meterHit'])$('#'+id).addEventListener('click',()=>{renderMeter();$('#meterDialog').showModal();});
 document.querySelectorAll(".bus").forEach(button=>button.addEventListener("click",()=>{selected=button.dataset.bus;renderLevels();}));
 $("#usbButton").addEventListener("click",()=>{selected="usb";renderLevels();});
-$("#allMute").addEventListener("click",()=>send({op:"all_mute"}));
+
+async function toggleInputMute(){await send({op:'input_mute_group',value:!state?.mute_groups?.inputs_restore_available});}
+async function toggleFxMute(){await send({op:'fx_mute',value:state?.mute_groups?.fx_requested!==true});}
+const muteButton=$('#allMute');
+muteButton.addEventListener('pointerdown',event=>{if(event.button!==0)return;longMute=false;clearTimeout(muteTimer);muteTimer=setTimeout(()=>{longMute=true;toggleInputMute();},700);});
+muteButton.addEventListener('pointerup',()=>{clearTimeout(muteTimer);});
+for(const event of ['pointercancel','pointerleave'])muteButton.addEventListener(event,()=>{clearTimeout(muteTimer);longMute=true;});
+muteButton.addEventListener('click',event=>{clearTimeout(muteTimer);if(event.detail===0 || !longMute)toggleFxMute();longMute=false;});
+muteButton.addEventListener('contextmenu',event=>event.preventDefault());
+$('#inputMuteToggle').addEventListener('click',toggleInputMute);
+$('#fxMuteOff').addEventListener('click',()=>send({op:'fx_mute',value:false}));
+$('#phonesHit').addEventListener('click',()=>$('#phonesDialog').showModal());
+for(const i of [1,2])for(const parameter of ['mute','phantom']){
+  const id=`#quick${parameter==='mute' ? 'Mute' : 'Phantom'}${i}`,key=`ch${i}/${parameter}`;
+  $(id).addEventListener('click',async()=>{
+    const entry=state?.parameters?.['ch'+i]?.[parameter];if(!entry || !canCommand())return;
+    pendingQuick.add(key);renderQuickControls();
+    try{await send({op:parameter,target:'ch'+i,value:!entry.value});}finally{pendingQuick.delete(key);renderQuickControls();}
+  });
+}
+function renderQuickControls(){
+  for(const i of [1,2])for(const parameter of ['mute','phantom']){
+    const button=$(`#quick${parameter==='mute' ? 'Mute' : 'Phantom'}${i}`),entry=state?.parameters?.['ch'+i]?.[parameter],key=`ch${i}/${parameter}`;
+    button.disabled=!canCommand() || !entry || pendingQuick.has(key);
+    button.setAttribute('aria-pressed',String(Boolean(state?.fresh && entry?.value)));
+    button.textContent=`${parameter==='mute' ? 'Mute' : '+48 V'} CH${i}: ${pendingQuick.has(key) ? 'ожидание' : !state?.fresh || !entry ? 'нет данных' : entry.value ? 'ВКЛ' : 'ВЫКЛ'}`;
+    button.title=parameter==='phantom' ? 'Изменить питание микрофона. Сначала подтверждается Mute; канал остаётся заглушённым.' : 'Изменить только заглушение, без переключения питания.';
+  }
+  $('#inputMuteToggle').disabled=!canCommand();$('#fxMuteOff').disabled=!canCommand();
+  $('#inputMuteToggle').textContent=state?.mute_groups?.inputs_restore_available ? 'ALL · вернуть прежние Mute' : 'ALL · заглушить входы';
+  const fx=state?.mute_groups?.fx_requested;
+  $('#muteStatus').textContent=`FX Mute: ${fx==null ? 'не запрашивался' : fx ? 'отправлено ВКЛ' : 'отправлено ВЫКЛ'} · статус FX Mute из микшера не считывается`;
+}
+
 $("#sync").addEventListener("click",()=>send({op:"sync"}));
 $("#channelMenu").addEventListener("click",()=>showChannel(activeChannel));
 $("#snapshotsJump").addEventListener("click",()=>$("#snapshotPanel").scrollIntoView({behavior:"smooth",block:"center"}));

@@ -63,7 +63,7 @@ def test_mqtt_discovery_commands_and_state_republication(tmp_path):
         configs = [(topic, json.loads(payload), opts)
                    for topic, payload, opts in bridge.client.messages
                    if topic.startswith("homeassistant/")]
-        assert len(configs) == 307  # Legacy entities plus the complete parameter catalogue.
+        assert len(configs) == 309  # Legacy entities plus the complete parameter catalogue.
         assert len({config["unique_id"] for _, config, _ in configs}) == len(configs)
         for topic, config, opts in configs:
             assert opts["retain"] and opts["qos"] == 1
@@ -74,6 +74,14 @@ def test_mqtt_discovery_commands_and_state_republication(tmp_path):
             if "/number/" in topic:
                 assert not config["optimistic"]
                 assert len(config["availability"]) >= 2
+        by_id = {config["unique_id"]: config for _, config, _ in configs}
+        root_id = "flow8_control_" + bridge.instance
+        assert by_id[bridge.instance+"_ch1_level"]["device"]["identifiers"] == [root_id]
+        assert by_id[bridge.instance+"_ch1_level"]["device"]["child_device"]["identifiers"] == [root_id+"_ch1"]
+        assert by_id[bridge.instance+"_ch1_phantom"]["device"]["child_device"]["identifiers"] == [root_id+"_ch1"]
+        assert by_id[bridge.instance+"_usb_level"]["device"]["child_device"]["name"] == "USB / BT"
+        assert "child_device" not in by_id[bridge.instance+"_usb_connection"]["device"]
+        assert by_id[bridge.instance+"_snapshot_1"]["device"]["child_device"]["name"] == "Snapshots"
         worker = asyncio.create_task(bridge.publish_states())
         try:
             async def wait_for(topic, payload, count=1):

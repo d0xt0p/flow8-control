@@ -2,7 +2,7 @@
 
 Independent Home Assistant OS app for **Behringer FLOW 8 only**. USB MIDI sends commands; Bluetooth requests state dumps received over USB. A mixer-shaped Ingress panel and native MQTT Discovery entities share the same validated command path.
 
-**0.9.0-beta.1 — community beta. Extended parameter feedback is experimental.**
+**0.9.0-beta.2 — community beta. Extended parameter feedback is experimental.**
 
 ## Features
 
@@ -11,8 +11,16 @@ Independent Home Assistant OS app for **Behringer FLOW 8 only**. USB MIDI sends 
 - Separate CH1/CH2 phantom-power controls. Power changes first request Mute, require a new Mute acknowledgement, then change power and wait for feedback. The channel stays muted.
 - MAIN/MON processing, nine-band EQ, FX returns, presets, effect parameters and TAP.
 - Recall slots 1–15 and read stored snapshot names. The last requested slot is history, not a confirmed active snapshot. No snapshot overwrite, reset or firmware operations.
-- MQTT Discovery: 307 entities including existing level IDs, advanced controls, physical-value sensors and connection diagnostics. HA automations use these entities without opening the web panel.
+- MQTT Discovery: 309 entities grouped into channel/bus/snapshot child devices including existing level IDs, advanced controls, physical-value sensors and connection diagnostics. HA automations use these entities without opening the web panel.
 - Cache-first BLE reconnect, raw-MIDI reconnect, feedback expiry, queued-command expiry, MQTT birth/reconnect republishing and explicit DEMO mode.
+
+## Beta 2 fixes
+
+Both USB identities observed on FLOW 8 are accepted, preventing a false MIDI-not-found state after re-enumeration. Configuration options have Russian and English names/help. The sidebar uses a supported icon. CH1/CH2 have visible, separate Mute and phantom buttons above the mixer. PHONES opens an honest unsupported-feature explanation.
+
+The chassis MUTE button uses short press for FX Mute and long press for input-group Mute. Short FX presses alternate ON/OFF requests; a separate OFF action is available. FX Mute feedback is unmapped, so the UI labels requests explicitly. Long press stores the current seven input Mute states, mutes inputs, then restores those previous states on the next long press. FX is controlled separately. A snapshot or service restart clears this session-only restore context. Individual Mute or phantom commands take precedence over group restore.
+
+MQTT entities retain their unique IDs and discovery topics, but channel/bus/snapshot entities move to native HA child devices. Check automations that target a device rather than an entity after migration. Child devices require HA support (verified against Core 2026.11.3).
 
 ## Current limits
 
@@ -34,7 +42,7 @@ The app controls mixer parameters, not audio playback. HA audio playback remains
 
 | Option | Default | Purpose |
 | --- | --- | --- |
-| `midi_device` | `auto` | Find USB ID `1397:050d`, or specify a raw-MIDI path |
+| `midi_device` | `auto` | Find USB ID `1397:050c` / `1397:050d`, or specify a raw-MIDI path |
 | `midi_access` | omitted | Optional HA sound-device selector granting access to a specific node |
 | `bluetooth_address` | empty | Find one known/advertised FLOW 8; set MAC if several exist |
 | `poll_interval` | 15 | State dump interval in seconds |

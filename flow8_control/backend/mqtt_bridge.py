@@ -52,6 +52,16 @@ class MqttBridge:
         device = {"identifiers": ["flow8_control_" + self.instance], "name": "FLOW 8 Control",
                   "manufacturer": "Behringer", "model": "FLOW 8", "sw_version": __version__}
         def publish(domain, key, config, feedback=False, control=False, known=None):
+            entity_device = dict(device)
+            target = next((t for t in CATALOG if key.startswith(t + "_")), None)
+            if key.endswith("_connection"):
+                target = None
+            if key.startswith("snapshot_"):
+                target = "snapshots"
+            if target:
+                entity_device["child_device"] = {
+                    "identifiers": ["flow8_control_" + self.instance + "_" + target],
+                    "name": (target.upper() + " · " + TARGET_NAMES[target]) if target.startswith("ch") else TARGET_NAMES.get(target, "Snapshots")}
             availability = [{"topic": self.base + "/bridge"}]
             if feedback:
                 availability.append({"topic": self.base + "/feedback"})
@@ -59,7 +69,7 @@ class MqttBridge:
                 availability.append({"topic": self.base + "/control"})
             if known:
                 availability.append({"topic": self.base + "/known/" + known})
-            config.update({"unique_id": self.instance + "_" + key, "device": device,
+            config.update({"unique_id": self.instance + "_" + key, "device": entity_device,
                            "availability": availability, "availability_mode": "all"})
             self.client.publish(f"{self.discovery_prefix}/{domain}/{self.instance}/{key}/config",
                                 json.dumps(config, ensure_ascii=False), qos=1, retain=True)
@@ -76,7 +86,9 @@ class MqttBridge:
                    for i in range(1, 16)]
         buttons += [("all_mute", "Mute all", {"op": "all_mute"}),
                     ("clear_solo", "Clear all Solo", {"op": "clear_solo"}),
-                    ("sync", "Read state", {"op": "sync"})]
+                    ("sync", "Read state", {"op": "sync"}),
+                    ("inputs_mute_on", "Mute inputs (save previous)", {"op":"input_mute_group", "value":True}),
+                    ("inputs_mute_restore", "Restore previous input Mute", {"op":"input_mute_group", "value":False})]
         for key in ("ch1", "ch2", "usb"):
             for value in (True, False):
                 suffix = "on" if value else "off"

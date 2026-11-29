@@ -27,6 +27,15 @@ window.fetch = async (url, options={}) => {
   if (String(url).includes('api/command')) {
     const command = JSON.parse(options.body);
     if(command.op==='parameter')demoSet(command.target,command.parameter,command.value);
+    if(command.op==='fx_mute')demoState.mute_groups.fx_requested=command.value;
+    if(command.op==='input_mute_group'){
+      const targets=['ch1','ch2','ch3','ch4','ch5','ch6','usb'];
+      if(command.value){
+        if(!demoState._muteRestore)demoState._muteRestore=Object.fromEntries(targets.map(t=>[t,demoState.parameters[t].mute.value]));
+        for(const t of targets)demoSet(t,'mute',true);
+      }else if(demoState._muteRestore){for(const [t,v] of Object.entries(demoState._muteRestore))demoSet(t,'mute',v);delete demoState._muteRestore;}
+      demoState.mute_groups.inputs_restore_available=Boolean(demoState._muteRestore);
+    }
     if(['mute','solo','phantom'].includes(command.op)){if(command.op==='phantom')demoSet(command.target,'mute',true);demoSet(command.target,command.op,command.value);}
     if (command.op === 'level') {
       demoSet(command.target,'level',command.value);
@@ -35,6 +44,7 @@ window.fetch = async (url, options={}) => {
       level.db = command.value === 0 ? -144 : Math.round((-70+(command.value-1)*80/126)*100)/100;
     }
     if (command.op === 'snapshot') {
+      delete demoState._muteRestore;demoState.mute_groups.inputs_restore_available=false;
       let i=0;
       for(const [key,level] of Object.entries(demoState.levels)) {
         level.cc=Math.max(0,108-command.slot*3-i++*4);

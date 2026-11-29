@@ -6,7 +6,8 @@ from backend import transport
 from backend.model import State
 
 
-def test_usb_detection_uses_observed_flow_id_and_rejects_ambiguity(tmp_path, monkeypatch):
+@pytest.mark.parametrize("product", ["050c", "050d"])
+def test_usb_detection_uses_observed_flow_id_and_rejects_ambiguity(tmp_path, monkeypatch, product):
     midi = tmp_path / "snd"
     sysfs = tmp_path / "sysfs"
     midi.mkdir()
@@ -24,7 +25,7 @@ def test_usb_detection_uses_observed_flow_id_and_rejects_ambiguity(tmp_path, mon
     # An arbitrary raw-MIDI device must never be selected as fallback.
     port("midiC0D0", "1234", "050d")
     assert hardware.find_midi() is None
-    port("midiC1D0", "1397", "050d")
+    port("midiC1D0", "1397", product)
     assert hardware.find_midi() == str(midi / "midiC1D0")
     port("midiC2D0", "1397", "050d")
     with pytest.raises(RuntimeError, match="Multiple"):

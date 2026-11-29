@@ -16,6 +16,8 @@ class State:
         self.last_sync = None
         self.sync_clock = None
         self.commands = []
+        self.fx_mute_requested = None
+        self.input_mute_restore = None
         self.error = None
         self.revision = 0
         self.parameters = {target: {key: None for key in items} for target, items in CATALOG.items()}
@@ -90,6 +92,8 @@ class State:
                 "connection": self.connection, "fresh": self.fresh,
                 "last_sync": self.last_sync, "levels": self.levels,
                 "commands": self.commands, "error": self.error,
+                "mute_groups": {"fx_requested": self.fx_mute_requested,
+                                "inputs_restore_available": self.input_mute_restore is not None},
                 "parameters": self.parameters, "catalog": CATALOG,
                 "snapshot_names": self.snapshot_names,
                 "meters": {**self.meters, "at": self.meter_timestamp, "fresh": self.meter_clock is not None and time.monotonic()-self.meter_clock < 2 and self.connection["ble"]},
@@ -127,7 +131,7 @@ def validate(command):
         return {"op": op, "target": target, "value": value}
     if op == "snapshot":
         return {"op": op, "slot": integer(command.get("slot"), 1, 15)}
-    if op == "fx_mute":
+    if op in ("fx_mute", "input_mute_group"):
         if not isinstance(command.get("value"), bool):
             raise ValueError("Expected a boolean")
         return {"op": op, "value": command["value"]}

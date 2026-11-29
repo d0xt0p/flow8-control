@@ -95,3 +95,49 @@ def test_packet_checksums_and_no_invented_meter_scale():
 def test_demo_parameters_never_claim_hardware_feedback():
     state = State(True);state.init_demo()
     assert all(entry["source"] == "demo" for values in state.parameters.values() for entry in values.values())
+
+
+def test_group_mute_restores_preexisting_mutes_without_touching_phantom_or_fx():
+    async def scenario():
+        class Hardware:
+            refresh = asyncio.Event()
+            def __init__(self): self.messages = []
+            async def send(self, data): self.messages.append(data)
+        state=State(True);state.init_demo();state.set_parameter("ch1","mute",True);state.demo=False
+        hw=Hardware();controller=Controller(state,hw)
+        await controller.command(dict(op="input_mute_group",value=True))
+        await controller.command(dict(op="input_mute_group",value=True))
+        await controller.command(dict(op="input_mute_group",value=False))
+        assert len(hw.messages)==2
+        assert hw.messages[0] == b"".join(bytes([0xb0+i,5,127]) for i in range(7))
+        assert hw.messages[1] == bytes.fromhex("b0 05 7f") + b"".join(bytes([0xb0+i,5,0]) for i in range(1,7))
+        assert state.input_mute_restore is None
+        assert state.fx_mute_requested is None
+    asyncio.run(scenario())
+
+
+def test_group_mute_does_not_guess_unknown_states_or_unmute_after_session_reset():
+    async def scenario():
+        state=State(True);state.update({});controller=Controller(state)
+        with pytest.raises(OSError): await controller.command(dict(op="input_mute_group",value=True))
+        state.init_demo()
+        with pytest.raises(ValueError): await controller.command(dict(op="input_mute_group",value=False))
+        await controller.command(dict(op="input_mute_group",value=True))
+        await controller.command(dict(op="snapshot",slot=5))
+        assert state.input_mute_restore is None
+    asyncio.run(scenario())
+
+
+def test_fx_mute_commands_are_reversible_and_are_not_claimed_as_feedback():
+    async def scenario():
+        class Hardware:
+            refresh=asyncio.Event()
+            def __init__(self): self.messages=[]
+            async def send(self,data): self.messages.append(data)
+        state=State();state.update({});hw=Hardware();controller=Controller(state,hw)
+        await controller.command(dict(op="fx_mute",value=True))
+        assert state.view()["mute_groups"]["fx_requested"] is True
+        await controller.command(dict(op="fx_mute",value=False))
+        assert state.view()["mute_groups"]["fx_requested"] is False
+        assert hw.messages==[bytes.fromhex("bf 01 7f"),bytes.fromhex("bf 01 00")]
+    asyncio.run(scenario())

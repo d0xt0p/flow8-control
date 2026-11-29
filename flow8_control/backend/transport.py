@@ -12,7 +12,7 @@ LOG = logging.getLogger(__name__)
 MIDI_ROOT = Path("/dev/snd")
 SOUND_SYSFS = Path("/sys/class/sound")
 # Confirmed from the FLOW 8's USB descriptors on the target HA OS host.
-FLOW_USB_ID = ("1397", "050d")
+FLOW_USB_IDS = {("1397", "050c"), ("1397", "050d")}
 
 class Hardware:
     def __init__(self, state, options, data_dir):
@@ -34,7 +34,7 @@ class Hardware:
             for parent in (resolved, *resolved.parents):
                 try:
                     if ((parent / "idVendor").read_text().strip().lower(),
-                            (parent / "idProduct").read_text().strip().lower()) == FLOW_USB_ID:
+                            (parent / "idProduct").read_text().strip().lower()) in FLOW_USB_IDS:
                         matches.append(str(path))
                         break
                 except OSError:

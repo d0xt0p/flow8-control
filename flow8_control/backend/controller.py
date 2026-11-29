@@ -3,6 +3,7 @@ import logging
 from .model import validate
 from .protocol import cc, snapshot, midi_channel, cc_to_db
 from .parameters import parameter_packet
+from .parameters import INPUTS
 
 LOG = logging.getLogger(__name__)
 
@@ -15,13 +16,56 @@ class Controller:
     async def command(self, raw):
         command = validate(raw)
         async with self.lock:
+            if command["op"] == "phantom" and self.state.input_mute_restore is not None:
+                self.state.input_mute_restore[command["target"]] = True
+            if command["op"] == "input_mute_group":
+                await self.input_mute_group(command["value"])
+                self.state.record(command)
+                return {"accepted": True, "command": command}
             if self.state.demo:
                 self.demo_command(command)
             else:
                 await self.hardware_command(command)
+            if command["op"] == "fx_mute":
+                self.state.fx_mute_requested = command["value"]
+            if command["op"] in ("snapshot", "all_mute"):
+                self.state.input_mute_restore = None
+            if command["op"] == "all_mute":
+                self.state.fx_mute_requested = True
+            if self.state.input_mute_restore is not None and command["op"] in ("mute", "phantom"):
+                # Explicit per-channel intent takes precedence over group restore.
+                self.state.input_mute_restore[command["target"]] = True if command["op"] == "phantom" else command["value"]
             self.state.record(command)
         return {"accepted": True, "command": command,
                 "note": "Command accepted; state is confirmed only by a hardware dump"}
+
+    async def input_mute_group(self, enabled):
+        if not self.state.fresh:
+            raise OSError("Fresh mixer feedback is required for group Mute")
+        if any(self.state.parameters[t].get("mute") is None for t in INPUTS):
+            raise OSError("All input Mute states must be known before group Mute")
+        if enabled:
+            if self.state.input_mute_restore is not None:
+                return  # Repeated ON must not overwrite the original mute states.
+            entries = {t: self.state.parameters[t].get("mute") for t in INPUTS}
+            if any(e is None or type(e.get("value")) is not bool for e in entries.values()):
+                raise OSError("All input Mute states must be known before group Mute")
+            self.state.input_mute_restore = {t: e["value"] for t, e in entries.items()}
+            desired = {t: True for t in INPUTS}
+        else:
+            if self.state.input_mute_restore is None:
+                raise ValueError("No saved group Mute state in this session; use individual Mute controls")
+            desired = dict(self.state.input_mute_restore)
+        self.state.touch()  # Keep recovery available if a MIDI write fails part-way.
+        if self.state.demo:
+            for target, value in desired.items():
+                self.state.set_parameter(target, "mute", value)
+        else:
+            await self.hardware.send(b"".join(cc(midi_channel(t), 5, 127 if v else 0) for t, v in desired.items()))
+            self.hardware.refresh.set()
+        if not enabled:
+            self.state.input_mute_restore = None
+        self.state.touch()
 
     async def hardware_command(self, command):
         op = command["op"]

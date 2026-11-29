@@ -1,3 +1,13 @@
+# 0.9.0-beta.2 — 2026-11-29
+
+- Accept both observed FLOW 8 USB product IDs 050c and 050d; keep rejecting unrelated/ambiguous MIDI devices.
+- Make chassis MUTE reversible: short FX ON/OFF requests, long input-group mute/restore preserving pre-existing channel mutes. Add explicit restore and FX OFF actions.
+- Add visible, separate CH1/CH2 Mute and phantom controls; preserve the phantom interlock.
+- Group existing MQTT entities into native channel, bus and snapshot child devices; keep unique IDs/topics. Add two input-group command buttons.
+- Explain unavailable PHONES control on click, use a supported sidebar icon, and describe every HA configuration option in Russian/English.
+- Keep command failures visible, time out unanswered HTTP requests, and align snapshot availability with fresh-feedback requirements.
+- Physical jack insertion detection remains under investigation; the schematic ports remain unchanged.
+
 # 0.9.0-beta.1 — 2026-11-29
 
 - Added the FLOW 8 parameter catalogue, layered sends, channel processing, bus EQ and FX controls to both Ingress and MQTT Discovery.

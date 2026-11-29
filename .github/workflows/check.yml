@@ -52,4 +52,4 @@ jobs:
             if curl -fsS http://127.0.0.1:8099/health > /tmp/flow8-health.json; then break; fi
             sleep 1
           done
-          python3 -c 'import json; d=json.load(open("/tmp/flow8-health.json")); assert d["mode"] == "demo" and d["version"] == "0.9.0-beta.1"'
+          python3 -c 'import json; d=json.load(open("/tmp/flow8-health.json")); assert d["mode"] == "demo" and d["version"] == "0.9.0-beta.2"'

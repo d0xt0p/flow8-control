@@ -39,6 +39,25 @@ const {chromium} = require(moduleRoot ? path.join(moduleRoot, 'playwright') : 'p
   assert.equal(reset.requested,0,'new session must clear the previous snapshot request');
   assert.match(reset.history,/запросов ещё нет/);
   assert.match(reset.hardwareNote,/Показаны прочитанные значения/);
+  // Repeated MUTE presses must work in both directions; long ALL preserves prior channel mutes.
+  await page.locator('#allMute').click();
+  await page.waitForFunction(()=>state.mute_groups.fx_requested===true);
+  await page.locator('#allMute').click();
+  await page.waitForFunction(()=>state.mute_groups.fx_requested===false);
+  const originalMute=await page.evaluate(()=>state.parameters.ch1.mute.value);
+  await page.locator('#allMute').dispatchEvent('pointerdown',{button:0});
+  await page.waitForTimeout(800);
+  await page.locator('#allMute').dispatchEvent('pointerup',{button:0});
+  await page.locator('#allMute').dispatchEvent('click',{detail:1});
+  await page.waitForFunction(()=>state.mute_groups.inputs_restore_available && state.parameters.usb.mute.value);
+  await page.locator('#inputMuteToggle').click();
+  await page.waitForFunction(v=>!state.mute_groups.inputs_restore_available && state.parameters.ch1.mute.value===v,originalMute);
+  await page.locator('#phonesHit').click();
+  assert.match(await page.locator('#phonesDialog').textContent(),/не реализована/);
+  await page.locator('#phonesDialog .dialog-close').click();
+  const originalPhantom=await page.evaluate(()=>state.parameters.ch2.phantom.value);
+  await page.locator('#quickPhantom2').click();
+  await page.waitForFunction(v=>state.parameters.ch2.phantom.value!==v && state.parameters.ch2.mute.value,originalPhantom);
   await page.locator('.channel-name').first().click();
   await page.locator('.parameter-row[data-parameter="phantom"]').getByRole('button',{name:'Включить',exact:true}).click();
   await page.locator('#channelDialog .dialog-close').click();
@@ -83,7 +102,26 @@ const {chromium} = require(moduleRoot ? path.join(moduleRoot, 'playwright') : 'p
     // Hold reconnect long enough to verify an already-open dialog and a
     // cancelled pointer cannot submit commands after a lost socket.
     await page.setViewportSize({width:1440,height:1180});
-    await page.locator('.channel-name').first().click();
+    // Repeated MUTE presses must work in both directions; long ALL preserves prior channel mutes.
+  await page.locator('#allMute').click();
+  await page.waitForFunction(()=>state.mute_groups.fx_requested===true);
+  await page.locator('#allMute').click();
+  await page.waitForFunction(()=>state.mute_groups.fx_requested===false);
+  const originalMute=await page.evaluate(()=>state.parameters.ch1.mute.value);
+  await page.locator('#allMute').dispatchEvent('pointerdown',{button:0});
+  await page.waitForTimeout(800);
+  await page.locator('#allMute').dispatchEvent('pointerup',{button:0});
+  await page.locator('#allMute').dispatchEvent('click',{detail:1});
+  await page.waitForFunction(()=>state.mute_groups.inputs_restore_available && state.parameters.usb.mute.value);
+  await page.locator('#inputMuteToggle').click();
+  await page.waitForFunction(v=>!state.mute_groups.inputs_restore_available && state.parameters.ch1.mute.value===v,originalMute);
+  await page.locator('#phonesHit').click();
+  assert.match(await page.locator('#phonesDialog').textContent(),/не реализована/);
+  await page.locator('#phonesDialog .dialog-close').click();
+  const originalPhantom=await page.evaluate(()=>state.parameters.ch2.phantom.value);
+  await page.locator('#quickPhantom2').click();
+  await page.waitForFunction(v=>state.parameters.ch2.phantom.value!==v && state.parameters.ch2.mute.value,originalPhantom);
+  await page.locator('.channel-name').first().click();
     await page.route('**/api/state',route=>route.abort());
     let posts=0;
     page.on('request',request=>{if(request.method()==='POST')posts++;});
