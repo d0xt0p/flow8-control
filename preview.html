@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10171d">
+  <title>FLOW 8 Control</title>
+  <style>:root{color-scheme:dark;--bg:#10171d;--text:#e6ebef;--muted:#87939d;--mint:#64e5bc;--amber:#efbd6a;--ink:#293335;--line:#2a343d;font-family:Inter,"Segoe UI",Arial,sans-serif;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 8%,#202e36 0,transparent 62%),var(--bg);color:var(--text);min-height:100vh}button,input,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer}button:disabled{cursor:not-allowed}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #54d4f2;outline-offset:5px}button{touch-action:manipulation}.hidden{display:none!important}.app-header{max-width:1160px;margin:auto;padding:34px 28px 26px;display:flex;align-items:center;gap:38px}.wordmark{color:#f5f7f5;text-decoration:none;display:flex;flex-direction:column;font-weight:850;letter-spacing:-2px;font-size:30px;line-height:1}.wordmark .eight{color:var(--mint)}.wordmark small{font-size:9px;letter-spacing:5.4px;margin-top:7px;font-weight:500}.header-middle{flex:1}.eyebrow{font-size:9px;letter-spacing:2px;font-weight:650;color:var(--muted)}h1{font-size:21px;letter-spacing:-.5px;font-weight:500;margin:6px 0 0}.header-actions{display:flex;gap:16px;align-items:center}.badge{font-size:9px;letter-spacing:1.3px;border:1px solid #53616c;border-radius:4px;padding:7px 9px;color:#bac5cb}.badge.demo{color:var(--amber);border-color:#705c3b;background:#efbd6a0a}.quiet-button{border:1px solid #3c4953;background:transparent;color:#cbd3d9;border-radius:7px;padding:9px 12px;font-size:12px}main{max-width:1104px;margin:auto;padding:0 28px}.connection-bar{display:flex;justify-content:space-between;align-items:center;margin:2px 0 13px;font-size:10px;color:var(--muted)}.connection-items{display:flex;gap:22px}.status{display:inline-flex;align-items:center;gap:7px}.status i{width:5px;height:5px;border-radius:50%;background:#65707b}.status.online i{background:var(--mint);box-shadow:0 0 8px #64e5bc66}.status.demo i{background:var(--amber)}.notice{padding:10px 14px;border:1px solid #6c58384d;background:#d2a5570b;color:#e2bf85;font-size:11px;border-radius:6px;margin-bottom:15px}.notice.warning{border-color:#a85d4b66;color:#f4af99}
+.mixer-shell{padding:5px 0 12px}
+.mixer{position:relative;aspect-ratio:1500/1132;width:100%;min-width:0;container-type:inline-size;border:0;border-radius:1%;overflow:hidden;isolation:isolate;box-shadow:0 28px 65px #0007,0 2px 1px #000b;color-scheme:light}
+.hardware-art{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;font-family:"Arial Narrow","Segoe UI",Arial,sans-serif}
+.channel-strips{position:absolute;inset:0;pointer-events:none}
+.channel-strip{position:absolute;left:calc((var(--cx) - 45)*100%/1500);top:calc(550*100%/1132);width:6%;height:calc(555*100%/1132);pointer-events:none;text-align:center}
+.channel-name{position:absolute;top:35cqw;left:-20%;width:140%;background:none;border:0;color:#3c494c;font:650 .75cqw "Segoe UI",sans-serif;letter-spacing:.04em;white-space:nowrap;pointer-events:auto;padding:.2cqw 0}
+.channel-strip.active .channel-name{color:#117668;text-decoration:underline;text-underline-offset:.2cqw}
+.fader-assembly{position:absolute;left:0;top:3.2cqw;width:100%;height:29.8cqw}
+.fader-cap{position:absolute;left:50%;top:var(--position,94%);width:5.6cqw;height:6cqw;transform:translate(-50%,-50%);border:.13cqw solid #303637;border-radius:.18cqw;background:linear-gradient(#777b7d 0,#363a3c 3%,#64686a 16%,#303436 36%,#171b1c 49%,#f5f5ef 50% 52.5%,#272c2d 54%,#5e6365 83%,#2a2e30 97%,#6b7072);box-shadow:0 .3cqw .4cqw #0007,inset .12cqw 0 #ffffff25;pointer-events:none}
+.fader-assembly input{position:absolute;inset:0;margin:0;width:100%;height:100%;writing-mode:vertical-lr;direction:rtl;opacity:0;cursor:ns-resize;touch-action:none;pointer-events:auto}
+.fader-assembly:focus-within .fader-cap{outline:.2cqw solid #138c83;outline-offset:.3cqw}
+.channel-strip.pending .fader-cap{outline:.17cqw solid #cf9b48}
+.channel-strip.unknown .fader-cap{opacity:.45}
+.fader-value{position:absolute;left:-30%;width:160%;top:33.4cqw;display:block;color:#354347;font:600 .9cqw Consolas,monospace;white-space:nowrap;letter-spacing:-.04em}
+.channel-strip.pending .fader-value{color:#8d6123}
+.channel-index{display:none}
+.hardware-hit,.master-hit{position:absolute;left:calc(var(--x)*100%/1500);top:calc(var(--y)*100%/1132);width:calc(var(--w)*100%/1500);height:calc(var(--h)*100%/1132);border:0;padding:0;margin:0;background:transparent;color:transparent;border-radius:1cqw;z-index:3;touch-action:manipulation}
+.hardware-hit:hover:not(:disabled){background:#ffffff15;box-shadow:inset 0 0 0 .15cqw #ffffff77}
+.hardware-hit:focus-visible{outline:.25cqw solid #278b95;outline-offset:.2cqw}
+.hardware-hit:disabled{cursor:not-allowed;background:repeating-linear-gradient(135deg,#22222208 0 .3cqw,transparent .3cqw .6cqw)}
+.master-hit{opacity:0;cursor:ew-resize;touch-action:none}
+.master-hit:focus-visible{opacity:.15;outline:.2cqw solid #26958d;border-radius:50%}
+.art-bus.selected .button-face{fill:#669275;stroke:#b9f6d0}
+.art-bus[data-bus="main"].selected .button-face{fill:#a58c58;stroke:#ffe5ae}
+.usb-readout{display:none}
+.surface-toolbar{display:flex;justify-content:space-between;gap:15px;align-items:center;margin-top:9px;color:var(--muted);font-size:9px}
+.surface-toolbar>div{display:flex;gap:8px;flex-shrink:0}
+.surface-toolbar button{border:1px solid #3e5159;background:#1b2931;color:#bdcdd2;padding:8px 11px;border-radius:5px;font-size:10px}
+.snapshot-panel{margin-top:30px}.section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:15px}.section-heading h2{font-size:20px;font-weight:500;letter-spacing:-.5px;margin:6px 0 0}.section-heading p{color:var(--muted);font-size:10px;margin:0 0 3px}.snapshot-bank{display:grid;grid-template-columns:repeat(15,1fr);gap:7px}.snapshot-button{border:1px solid #3b474f;border-radius:6px;color:#b6c3cb;background:#18222a;min-height:43px;font:12px Consolas,monospace;transition:background .15s}.snapshot-button:hover{background:#2c3b43;color:var(--mint);border-color:#668779}.snapshot-button.requested{border-color:var(--amber);color:var(--amber)}.last-command{font-size:10px;color:var(--muted);margin:12px 0}.page-footer{display:flex;justify-content:space-between;gap:24px;font-size:8px;color:#7c8c97;letter-spacing:.2px;padding:24px 0 30px;margin-top:20px;border-top:1px solid #2b3740}.page-footer b{color:#a2b1bb;margin-left:8px;font-size:7px;font-weight:500}dialog{max-width:430px;width:calc(100% - 36px);background:#1b272f;color:var(--text);border:1px solid #40545c;border-radius:13px;padding:28px;box-shadow:0 25px 80px #0008}dialog::backdrop{background:#080e13c9;backdrop-filter:blur(4px)}dialog h2{font-size:26px;margin:10px 0 16px;font-weight:500}.dialog-close{position:absolute;top:10px;right:13px;border:0;background:transparent;color:#a3b3bb;font-size:25px}.dialog-note{font-size:12px;line-height:1.6;color:#aab8c0}.action-row{display:flex;align-items:center;gap:7px;margin:17px 0}.action-row>span{flex:1;font-size:13px}.action-row button{border:1px solid #4f625e;color:#c3ded2;background:#24382f;padding:9px 13px;border-radius:5px;font-size:11px}.action-row button.off{color:#b5c0c7;background:#25313a;border-color:#43515b}.coming-soon{display:flex;flex-direction:column;gap:6px;border-top:1px solid #34454d;margin-top:24px;padding-top:17px;font-size:12px;color:#85959e}.coming-soon small{font-size:10px;color:#73838c}.toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);padding:12px 19px;border-radius:8px;background:#29473b;color:#d2f3e2;font-size:12px;box-shadow:0 8px 35px #0008;z-index:10;max-width:90%;text-align:center}.toast.error{background:#723e35;color:#ffe1d7}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+.app-header{max-width:1260px}main{max-width:1204px}
+@media(max-width:780px){.app-header{padding:22px 16px;gap:17px}.header-middle h1{font-size:15px}.header-middle .eyebrow{font-size:6px;letter-spacing:1px}.quiet-button span{display:none}.header-actions{gap:7px}.badge{font-size:7px;padding:6px}.wordmark{font-size:25px}.wordmark small{font-size:7px;letter-spacing:4px}main{padding:0 12px}.connection-bar{font-size:8px}.connection-items{gap:10px}.notice{font-size:10px;line-height:1.5}.snapshot-bank{grid-template-columns:repeat(8,1fr)}.surface-toolbar{flex-direction:column;align-items:flex-start;font-size:8px;line-height:1.5}.surface-toolbar button{font-size:10px}.section-heading p{font-size:8px}.page-footer{flex-direction:column;font-size:9px;gap:10px}}
+
+/* Channel information replaces the OFFSET lamps; colour is not a signal meter. */
+.channel-name{top:-4.2cqw;left:-4%;width:108%;height:5.2cqw;padding:.45cqw .1cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3cqw;border:.14cqw solid #66644f;border-radius:.45cqw;background:linear-gradient(145deg,#a6a084,#817d64);color:#141c1d;box-shadow:inset 0 .12cqw .2cqw #ffffff55,0 .15cqw .3cqw #0003;letter-spacing:0;white-space:nowrap;pointer-events:auto}
+.channel-label{font:750 1cqw "Segoe UI",sans-serif;line-height:1.1}
+.channel-name .fader-value{position:static;width:auto;font:750 1.1cqw Consolas,monospace;color:#11191a;letter-spacing:-.05em;line-height:1.1}
+.channel-state{font:650 .57cqw "Segoe UI",sans-serif;letter-spacing:.04em;line-height:1}
+.channel-strip.active .channel-name{color:#101c1a;text-decoration:none;border-color:#137f77;outline:.14cqw solid #75d9c5;outline-offset:.15cqw}
+.channel-strip.pending .channel-name{background:linear-gradient(145deg,#e8ce86,#be9a4e)}
+.channel-strip.pending .fader-value{color:#332609}
+.channel-strip.unknown .channel-name,.channel-strip.stale .channel-name{background:linear-gradient(145deg,#929389,#6d726d);color:#202827}
+.channel-strip.stale .channel-state{color:#302b23}
+
+/* Parameter controls remain usable when the physical panel is small. */
+select{font:inherit;color:var(--text);background:#22333d;border:1px solid #50636c;border-radius:6px;padding:9px;min-height:44px}
+.layer-controls{flex-wrap:wrap;align-items:center}.layer-controls label{font-size:11px}
+#channelDialog{max-width:860px;width:calc(100% - 28px);max-height:92vh;overflow-y:auto}#meterDialog{max-width:540px;line-height:1.6}
+#parameterTarget{width:100%;margin-top:8px}#channelActions:empty{display:none}
+.parameter-group{border-top:1px solid #3c5059;margin-top:18px;padding-top:12px}
+.parameter-group h3{font-size:15px;color:#8ee0ca;font-weight:600;margin:4px 0 12px}
+.parameter-row{display:grid;grid-template-columns:170px minmax(100px,1fr) 140px;align-items:center;gap:14px;margin:10px 0;min-height:48px}
+.parameter-row label{font-size:13px}.parameter-row input[type=range]{width:100%;min-height:44px;accent-color:#64e5bc}
+.parameter-row output{font:12px Consolas,monospace;color:#bdd6dc}.parameter-row button{min-height:44px;border:1px solid #526c68;border-radius:6px;background:#243b34;color:#d1e7dd;padding:8px 12px}
+.parameter-row .switch-actions{display:flex;gap:7px}.parameter-row .switch-actions button{flex:1}.parameter-row .selected{border-color:#8ee0ca;background:#355a4b}
+.parameter-row .unknown{color:#d8bc89}.parameter-row .pending{color:#e8c470}
+@media(max-width:600px){.parameter-row{grid-template-columns:1fr;gap:5px;margin:18px 0}.parameter-row output{font-size:13px}.surface-toolbar>div{flex-wrap:wrap}.parameter-row label{font-size:14px}}
+</style>
+  
+  
+</head>
+<body>
+  <header class="app-header">
+    <a href="#" class="wordmark" aria-label="FLOW 8 Control"><span>FLOW<span class="eight">8</span></span><small>CONTROL</small></a>
+    <div class="header-middle"><span class="eyebrow">ВАШ МИКШЕР. ВАШ ДОМ.</span><h1>Всё на своих местах.</h1></div>
+    <div class="header-actions"><span id="modeBadge" class="badge">ПОДКЛЮЧЕНИЕ</span><button id="sync" class="quiet-button">↻ <span>Обновить</span></button></div>
+  </header>
+
+  <main>
+    <div class="connection-bar" aria-live="polite">
+      <div class="connection-items"><span id="usbStatus" class="status"><i></i>USB MIDI</span><span id="bleStatus" class="status"><i></i>Bluetooth</span><span id="mqttStatus" class="status"><i></i>Home Assistant</span></div>
+      <span id="syncAge">Ожидание состояния</span>
+    </div>
+    <div id="demoNotice" class="notice hidden">ДЕМОРЕЖИМ · Фейдеры и кнопки меняют только имитацию. Реальная громкость и настройки микшера не меняются.</div>
+    <div id="offlineNotice" class="notice warning hidden">Нет свежих данных. Положение регуляторов — последнее известное; команды уровня временно недоступны.</div>
+
+    <section class="mixer-shell" aria-label="Панель FLOW 8, вид сверху">
+<div class="mixer"><svg class="hardware-art" viewBox="0 0 1500 1132" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif" aria-hidden="true">
+<defs>
+  <linearGradient id="metal" x2=".85" y2="1"><stop stop-color="#f2f3f3"/><stop offset=".43" stop-color="#d8dade"/><stop offset=".75" stop-color="#c6c9cd"/><stop offset="1" stop-color="#e0e2e4"/></linearGradient>
+  <linearGradient id="topMetal" x2=".1" y2="1"><stop stop-color="#f7f7f6"/><stop offset=".55" stop-color="#e9eaeb"/><stop offset="1" stop-color="#cdd0d3"/></linearGradient>
+  <linearGradient id="fold" x2="0" y2="1"><stop stop-color="#c8cbce"/><stop offset=".17" stop-color="#a5a8ad"/><stop offset=".82" stop-color="#969a9f"/><stop offset="1" stop-color="#dadddf"/></linearGradient>
+  <radialGradient id="xlrFace" cx=".4" cy=".32"><stop stop-color="#515455"/><stop offset="1" stop-color="#343839"/></radialGradient>
+  <radialGradient id="gold" cx=".3" cy=".2"><stop stop-color="#fffce8"/><stop offset=".35" stop-color="#b5aa8b"/><stop offset=".6" stop-color="#f4edce"/><stop offset=".84" stop-color="#807767"/><stop offset="1" stop-color="#e8e4d5"/></radialGradient>
+  <radialGradient id="knob" cx=".36" cy=".25"><stop stop-color="#616465"/><stop offset=".7" stop-color="#3e4142"/><stop offset="1" stop-color="#292d2e"/></radialGradient>
+  <linearGradient id="cap" x2="0" y2="1"><stop stop-color="#777b7d"/><stop offset=".03" stop-color="#363a3c"/><stop offset=".16" stop-color="#64686a"/><stop offset=".36" stop-color="#303436"/><stop offset=".49" stop-color="#171b1c"/><stop offset=".50" stop-color="#f5f5ef"/><stop offset=".525" stop-color="#f5f5ef"/><stop offset=".54" stop-color="#272c2d"/><stop offset=".83" stop-color="#5e6365"/><stop offset=".97" stop-color="#2a2e30"/><stop offset="1" stop-color="#6b7072"/></linearGradient>
+  <linearGradient id="lcdFill" x2=".8" y2="1"><stop stop-color="#263d43"/><stop offset="1" stop-color="#11252b"/></linearGradient>
+  <radialGradient id="screw"><stop stop-color="#727676"/><stop offset=".6" stop-color="#4b5050"/><stop offset="1" stop-color="#202525"/></radialGradient>
+  <pattern id="grain" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 1h5M0 4h5" stroke="#fff" stroke-opacity=".09" stroke-width=".4"/></pattern>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-opacity=".3"/></filter>
+  <g id="screwShape"><circle r="17" fill="url(#screw)"/><path d="M-10 0h20M0-10v20" stroke="#171b1c" stroke-width="5"/><path d="M-9-3h6v-6" fill="none" stroke="#999c9a" stroke-width="2" opacity=".6"/></g>
+  <g id="xlrShape"><circle r="74" fill="#131718" stroke="#606465" stroke-width="3"/><circle r="60" fill="url(#xlrFace)" stroke="#080b0c" stroke-width="9"/><circle cx="-27" cy="-2" r="9" fill="#020505"/><circle cx="27" cy="-2" r="9" fill="#020505"/><circle cy="25" r="9" fill="#020505"/></g>
+  <g id="comboShape">
+    <circle r="74" fill="#111516" stroke="#65696b" stroke-width="3"/>
+    <circle r="66" fill="#202425" stroke="#080b0c" stroke-width="5"/>
+    <circle r="57" fill="url(#xlrFace)" stroke="#5c6060" stroke-width="2"/>
+    <path d="M-10-63H10V-52H-10Z" fill="#080b0c"/>
+    <path d="M-10-13C-17-30-37-24-37-10C-37 1-26 7-15 4L-10 13C-14 30-4 38 5 32C13 29 16 20 11 11L17 3C34 10 42-5 33-16C27-24 15-23 9-13Z" fill="#020505"/>
+    <circle r="15" fill="#010404"/>
+    <path d="M-46-27A54 54 0 0 1 43-31" fill="none" stroke="#8b8f8d" stroke-width="2" opacity=".35"/>
+  </g>
+  <g id="maleShape"><circle r="74" fill="#15191a" stroke="#575c5d" stroke-width="3"/><circle r="60" fill="#101516" stroke="#060a0b" stroke-width="6"/><circle cx="-27" cy="-2" r="6" fill="url(#gold)"/><circle cx="27" cy="-2" r="6" fill="url(#gold)"/><circle cy="25" r="6" fill="url(#gold)"/></g>
+  <g id="trsShape"><circle r="43" fill="url(#gold)" stroke="#b8b9af" stroke-width="2"/><path d="M-21-37H21L42 0L21 37H-21L-42 0Z" fill="none" stroke="#fbf8e7" stroke-width="3"/><circle r="29" fill="#262722" stroke="#eee7cb" stroke-width="5"/><circle r="22" fill="#040909" stroke="#8a8068" stroke-width="3"/></g>
+</defs>
+<rect x="0" y="3" width="1500" height="1126" rx="13" fill="#292d2e"/>
+<rect x="7" y="8" width="31" height="1112" rx="6" fill="#1f2425"/>
+<rect x="1462" y="8" width="31" height="1112" rx="6" fill="#1c2223"/>
+<path d="M38 2H1462V345H38Z" fill="url(#topMetal)"/>
+<path d="M38 345H1462V387H38Z" fill="url(#fold)"/>
+<path d="M38 387H1462V1118H38Z" fill="url(#metal)"/>
+<path d="M38 4H1462M38 1118H1462" stroke="#fff" stroke-width="4" opacity=".8"/>
+<path d="M38 1121H1462" stroke="#858b8e" stroke-width="5"/>
+<rect x="38" y="387" width="1424" height="731" fill="url(#grain)"/>
+
+<use href="#xlrShape" x="160" y="120" filter="url(#shadow)"/>
+<text x="160" y="39" font-size="14" text-anchor="middle" fill="#353b3e" font-weight="400" >48 V</text>
+<use href="#xlrShape" x="344" y="120" filter="url(#shadow)"/>
+<text x="344" y="39" font-size="14" text-anchor="middle" fill="#353b3e" font-weight="400" >48 V</text>
+<use href="#comboShape" x="528" y="120" filter="url(#shadow)"/>
+<use href="#comboShape" x="712" y="120" filter="url(#shadow)"/>
+<text x="103" y="199" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >1</text>
+<use href="#screwShape" x="95" y="54"/>
+<use href="#screwShape" x="225" y="186"/>
+<text x="287" y="199" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >2</text>
+<use href="#screwShape" x="279" y="54"/>
+<use href="#screwShape" x="409" y="186"/>
+<text x="471" y="199" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >3</text>
+<use href="#screwShape" x="463" y="54"/>
+<use href="#screwShape" x="593" y="186"/>
+<text x="655" y="199" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >4</text>
+<use href="#screwShape" x="647" y="54"/>
+<use href="#screwShape" x="777" y="186"/>
+<rect x="399" y="209" width="75" height="24" rx="2" fill="none" stroke="#60676b" stroke-width="2"/>
+<text x="436" y="227" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >INPUTS</text>
+<use href="#maleShape" x="1188" y="120" filter="url(#shadow)"/>
+<text x="1188" y="41" font-size="22" text-anchor="middle" fill="#353b3e" font-weight="400" >MAIN L</text>
+<use href="#screwShape" x="1123" y="54"/>
+<use href="#screwShape" x="1253" y="186"/>
+<use href="#maleShape" x="1355" y="120" filter="url(#shadow)"/>
+<text x="1355" y="41" font-size="22" text-anchor="middle" fill="#353b3e" font-weight="400" >MAIN R</text>
+<use href="#screwShape" x="1290" y="54"/>
+<use href="#screwShape" x="1420" y="186"/>
+<use href="#trsShape" x="1020" y="120" filter="url(#shadow)"/>
+<use href="#trsShape" x="160" y="270" filter="url(#shadow)"/>
+<use href="#trsShape" x="344" y="270" filter="url(#shadow)"/>
+<use href="#trsShape" x="528" y="270" filter="url(#shadow)"/>
+<use href="#trsShape" x="712" y="270" filter="url(#shadow)"/>
+<use href="#trsShape" x="1020" y="270" filter="url(#shadow)"/>
+<use href="#trsShape" x="1188" y="270" filter="url(#shadow)"/>
+<use href="#trsShape" x="1355" y="270" filter="url(#shadow)"/>
+<text x="1020" y="72" font-size="20" text-anchor="middle" fill="#353b3e" font-weight="400" >PHONES</text>
+<text x="1020" y="227" font-size="20" text-anchor="middle" fill="#353b3e" font-weight="400" >FOOTSW</text>
+<text x="250" y="270" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >STEREO</text>
+<text x="250" y="291" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >/ MONO</text>
+<text x="618" y="270" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >STEREO</text>
+<text x="618" y="291" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >/ MONO</text>
+<text x="1270" y="270" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >MONITOR</text>
+<text x="1270" y="291" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >SEND</text>
+<text x="110" y="325" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >5 L</text>
+<text x="294" y="325" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >6 R</text>
+<text x="478" y="325" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >7 L</text>
+<text x="662" y="325" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >8 R</text>
+<text x="1148" y="325" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >1</text>
+<text x="1315" y="325" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >2</text>
+<path d="M890 68L936 135H844Z" fill="none" stroke="#333c3f" stroke-width="3"/><path d="M866 119C883 79 920 89 887 116C880 123 877 119 879 113" fill="none" stroke="#333c3f" stroke-width="7"/>
+<text x="890" y="164" font-size="17" text-anchor="middle" fill="#353b3e" font-weight="650" >FLOW 8 CONTROL</text>
+<rect x="840" y="225" width="98" height="98" rx="17" fill="#292f32" stroke="#565d60" stroke-width="3"/><rect x="846" y="231" width="86" height="86" rx="12" fill="none" stroke="#d7dce0" stroke-width="2"/>
+<text x="889" y="298" font-size="65" text-anchor="middle" fill="#c8d0d3" font-weight="650" >F</text>
+<text x="73" y="470" font-size="49" text-anchor="start" fill="#353b3e" font-weight="750" letter-spacing="-2">FLOW</text>
+<text x="249" y="470" font-size="49" text-anchor="start" fill="#353b3e" font-weight="350" >8</text>
+<text x="296" y="450" font-size="19" text-anchor="start" fill="#353b3e" font-weight="400" >Bluetooth Controlled</text>
+<text x="296" y="474" font-size="19" text-anchor="start" fill="#353b3e" font-weight="650" >Digital Mixer</text>
+<circle cx="567" cy="458" r="26" fill="#343a3d" stroke="#23292c" stroke-width="2" filter="url(#shadow)"/>
+<circle cx="938" cy="458" r="26" fill="#343a3d" stroke="#23292c" stroke-width="2" filter="url(#shadow)"/>
+<rect x="90" y="598" width="20" height="447" rx="10" fill="#111718"/>
+<path d="M97 606V1037" stroke="#30373a" stroke-width="3"/>
+<path d="M60 623.0h24M118 623.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M60 642.8h7M118 642.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 662.6h7M118 662.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 682.4h7M118 682.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 702.2h7M118 702.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 722.0h24M118 722.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M60 741.8h7M118 741.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 761.6h7M118 761.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 781.4h7M118 781.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 801.2h7M118 801.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 821.0h24M118 821.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M60 840.8h7M118 840.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 860.6h7M118 860.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 880.4h7M118 880.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 900.2h7M118 900.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 920.0h24M118 920.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M60 939.8h7M118 939.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 959.6h7M118 959.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 979.4h7M118 979.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 999.2h7M118 999.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M60 1019.0h24M118 1019.0h24" stroke="#687175" stroke-width="2"/>
+<text x="155" y="629" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >10</text>
+<text x="155" y="729" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >0</text>
+<text x="155" y="828" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >−10</text>
+<text x="155" y="927" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >−30</text>
+<text x="155" y="1026" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >−∞</text>
+<rect x="206" y="598" width="20" height="447" rx="10" fill="#111718"/>
+<path d="M213 606V1037" stroke="#30373a" stroke-width="3"/>
+<path d="M176 623.0h24M234 623.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M176 642.8h7M234 642.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 662.6h7M234 662.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 682.4h7M234 682.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 702.2h7M234 702.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 722.0h24M234 722.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M176 741.8h7M234 741.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 761.6h7M234 761.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 781.4h7M234 781.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 801.2h7M234 801.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 821.0h24M234 821.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M176 840.8h7M234 840.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 860.6h7M234 860.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 880.4h7M234 880.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 900.2h7M234 900.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 920.0h24M234 920.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M176 939.8h7M234 939.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 959.6h7M234 959.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 979.4h7M234 979.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 999.2h7M234 999.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M176 1019.0h24M234 1019.0h24" stroke="#687175" stroke-width="2"/>
+<rect x="323" y="598" width="20" height="447" rx="10" fill="#111718"/>
+<path d="M330 606V1037" stroke="#30373a" stroke-width="3"/>
+<path d="M293 623.0h24M351 623.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M293 642.8h7M351 642.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 662.6h7M351 662.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 682.4h7M351 682.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 702.2h7M351 702.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 722.0h24M351 722.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M293 741.8h7M351 741.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 761.6h7M351 761.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 781.4h7M351 781.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 801.2h7M351 801.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 821.0h24M351 821.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M293 840.8h7M351 840.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 860.6h7M351 860.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 880.4h7M351 880.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 900.2h7M351 900.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 920.0h24M351 920.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M293 939.8h7M351 939.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 959.6h7M351 959.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 979.4h7M351 979.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 999.2h7M351 999.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M293 1019.0h24M351 1019.0h24" stroke="#687175" stroke-width="2"/>
+<text x="388" y="629" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >10</text>
+<text x="388" y="729" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >0</text>
+<text x="388" y="828" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >−10</text>
+<text x="388" y="927" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >−30</text>
+<text x="388" y="1026" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >−∞</text>
+<rect x="440" y="598" width="20" height="447" rx="10" fill="#111718"/>
+<path d="M447 606V1037" stroke="#30373a" stroke-width="3"/>
+<path d="M410 623.0h24M468 623.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M410 642.8h7M468 642.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 662.6h7M468 662.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 682.4h7M468 682.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 702.2h7M468 702.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 722.0h24M468 722.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M410 741.8h7M468 741.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 761.6h7M468 761.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 781.4h7M468 781.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 801.2h7M468 801.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 821.0h24M468 821.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M410 840.8h7M468 840.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 860.6h7M468 860.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 880.4h7M468 880.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 900.2h7M468 900.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 920.0h24M468 920.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M410 939.8h7M468 939.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 959.6h7M468 959.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 979.4h7M468 979.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 999.2h7M468 999.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M410 1019.0h24M468 1019.0h24" stroke="#687175" stroke-width="2"/>
+<rect x="556" y="598" width="20" height="447" rx="10" fill="#111718"/>
+<path d="M563 606V1037" stroke="#30373a" stroke-width="3"/>
+<path d="M526 623.0h24M584 623.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M526 642.8h7M584 642.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 662.6h7M584 662.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 682.4h7M584 682.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 702.2h7M584 702.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 722.0h24M584 722.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M526 741.8h7M584 741.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 761.6h7M584 761.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 781.4h7M584 781.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 801.2h7M584 801.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 821.0h24M584 821.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M526 840.8h7M584 840.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 860.6h7M584 860.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 880.4h7M584 880.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 900.2h7M584 900.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 920.0h24M584 920.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M526 939.8h7M584 939.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 959.6h7M584 959.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 979.4h7M584 979.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 999.2h7M584 999.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M526 1019.0h24M584 1019.0h24" stroke="#687175" stroke-width="2"/>
+<text x="621" y="629" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >10</text>
+<text x="621" y="729" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >0</text>
+<text x="621" y="828" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >−10</text>
+<text x="621" y="927" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >−30</text>
+<text x="621" y="1026" font-size="16" text-anchor="middle" fill="#353b3e" font-weight="400" >−∞</text>
+<rect x="674" y="598" width="20" height="447" rx="10" fill="#111718"/>
+<path d="M681 606V1037" stroke="#30373a" stroke-width="3"/>
+<path d="M644 623.0h24M702 623.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M644 642.8h7M702 642.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 662.6h7M702 662.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 682.4h7M702 682.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 702.2h7M702 702.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 722.0h24M702 722.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M644 741.8h7M702 741.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 761.6h7M702 761.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 781.4h7M702 781.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 801.2h7M702 801.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 821.0h24M702 821.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M644 840.8h7M702 840.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 860.6h7M702 860.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 880.4h7M702 880.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 900.2h7M702 900.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 920.0h24M702 920.0h24" stroke="#687175" stroke-width="2"/>
+<path d="M644 939.8h7M702 939.8h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 959.6h7M702 959.6h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 979.4h7M702 979.4h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 999.2h7M702 999.2h7" stroke="#687175" stroke-width="2"/>
+<path d="M644 1019.0h24M702 1019.0h24" stroke="#687175" stroke-width="2"/>
+<text x="854" y="516" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >ALL (LONG)</text>
+<g><rect x="805" y="527" width="100" height="72" rx="15" fill="#252c2e" stroke="#707679" stroke-width="3" filter="url(#shadow)"/><rect class="button-face" x="814" y="536" width="82" height="54" rx="9" fill="#232c30" stroke="#c4c9cb" stroke-width="5"/><text x="855.0" y="571.0" font-size="22" text-anchor="middle" fill="#f1f2ec" font-weight="650" >MUTE</text></g>
+<text x="854" y="622" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >FX (SHORT)</text>
+<g><rect x="974" y="527" width="100" height="72" rx="15" fill="#252c2e" stroke="#707679" stroke-width="3" filter="url(#shadow)"/><rect class="button-face" x="983" y="536" width="82" height="54" rx="9" fill="#232c30" stroke="#c4c9cb" stroke-width="5"/><text x="1024.0" y="571.0" font-size="22" text-anchor="middle" fill="#f1f2ec" font-weight="650" >TAP</text></g>
+<text x="1024" y="622" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >FX TEMPO</text>
+<g><rect x="805" y="639" width="100" height="75" rx="15" fill="#252c2e" stroke="#707679" stroke-width="3" filter="url(#shadow)"/><rect class="button-face" x="814" y="648" width="82" height="57" rx="9" fill="#232c30" stroke="#d3a4d1" stroke-width="5"/><text x="855.0" y="684.5" font-size="22" text-anchor="middle" fill="#f1f2ec" font-weight="650" >FX 1</text></g>
+<g><rect x="805" y="722" width="100" height="75" rx="15" fill="#252c2e" stroke="#707679" stroke-width="3" filter="url(#shadow)"/><rect class="button-face" x="814" y="731" width="82" height="57" rx="9" fill="#232c30" stroke="#d3a4d1" stroke-width="5"/><text x="855.0" y="767.5" font-size="22" text-anchor="middle" fill="#f1f2ec" font-weight="650" >FX 2</text></g>
+<g class="art-bus" data-bus="mon1"><rect x="805" y="826" width="100" height="75" rx="15" fill="#252c2e" stroke="#707679" stroke-width="3" filter="url(#shadow)"/><rect class="button-face" x="814" y="835" width="82" height="57" rx="9" fill="#232c30" stroke="#8ee3ac" stroke-width="5"/><text x="855.0" y="871.5" font-size="22" text-anchor="middle" fill="#f1f2ec" font-weight="650" >MON 1</text></g>
+<g class="art-bus" data-bus="mon2"><rect x="805" y="908" width="100" height="75" rx="15" fill="#252c2e" stroke="#707679" stroke-width="3" filter="url(#shadow)"/><rect class="button-face" x="814" y="917" width="82" height="57" rx="9" fill="#232c30" stroke="#8ee3ac" stroke-width="5"/><text x="855.0" y="953.5" font-size="22" text-anchor="middle" fill="#f1f2ec" font-weight="650" >MON 2</text></g>
+<g class="art-bus" data-bus="main"><rect x="805" y="1011" width="100" height="75" rx="15" fill="#252c2e" stroke="#707679" stroke-width="3" filter="url(#shadow)"/><rect class="button-face" x="814" y="1020" width="82" height="57" rx="9" fill="#232c30" stroke="#efd49e" stroke-width="5"/><text x="855.0" y="1056.5" font-size="22" text-anchor="middle" fill="#f1f2ec" font-weight="650" >MAIN</text></g>
+<path d="M811 814H793V994H915V814H895" fill="none" stroke="#737d81" stroke-width="2"/>
+<text x="854" y="819" font-size="17" text-anchor="middle" fill="#353b3e" font-weight="400" >EZ-GAIN</text>
+<text x="854" y="1111" font-size="17" text-anchor="middle" fill="#353b3e" font-weight="400" >GAIN (HOLD)</text>
+<circle cx="1188" cy="563" r="39" fill="url(#knob)" stroke="#232c30" stroke-width="3" filter="url(#shadow)"/>
+<circle cx="1188" cy="563" r="36" fill="none" stroke="#737a7c" stroke-dasharray="2 3" stroke-width="2"/>
+<text x="1188" y="622" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >BT / USB</text>
+<circle cx="1355" cy="563" r="39" fill="url(#knob)" stroke="#232c30" stroke-width="3" filter="url(#shadow)"/>
+<circle cx="1355" cy="563" r="36" fill="none" stroke="#737a7c" stroke-dasharray="2 3" stroke-width="2"/>
+<text x="1355" y="622" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >PHONES</text>
+<text x="1188" y="501" font-size="30" text-anchor="middle" fill="#353b3e" font-weight="400" >ᛒ</text>
+<circle id="artAppLed" cx="1122" cy="520" r="10" fill="#617579" stroke="#b6c6c8" stroke-width="2"/>
+<circle cx="1255" cy="520" r="10" fill="#617579" stroke="#b6c6c8" stroke-width="2"/>
+<text x="1122" y="548" font-size="14" text-anchor="middle" fill="#353b3e" font-weight="400" >APP</text>
+<text x="1255" y="548" font-size="14" text-anchor="middle" fill="#353b3e" font-weight="400" >AUDIO</text>
+<rect x="940" y="634" width="482" height="164" rx="9" fill="#41494e"/>
+<rect x="950" y="644" width="462" height="144" rx="7" fill="#18272c" stroke="#222e33" stroke-width="4"/>
+<rect x="957" y="650" width="448" height="132" rx="4" fill="url(#lcdFill)"/>
+<path d="M977 687H1384M977 755H1384" stroke="#668f8a" stroke-opacity=".35"/>
+<text id="selectedName" x="978" y="676" fill="#a8d5ca" font-size="18" letter-spacing="2">MAIN OUT</text>
+<text id="lcdState" x="1383" y="676" text-anchor="end" fill="#7eafa8" font-size="12">WAITING</text>
+<text id="selectedDb" x="978" y="741" fill="#d0f0e7" font-size="53" font-family="Consolas,monospace">—</text>
+<text x="1161" y="739" fill="#8dbcb2" font-size="21">dB</text>
+<text id="selectedMidi" x="978" y="773" fill="#86b4ab" font-size="13">MIDI —</text>
+<text id="confirmation" x="1383" y="773" text-anchor="end" fill="#86b4ab" font-size="12">НЕИЗВЕСТНО</text>
+<g id="signalMeter"><title>SOLO и +48 V: прочитанные флаги. Шкала сигнала требует калибровки. В демо — имитация.</title><rect x="957" y="828" width="132" height="258" rx="8" fill="#151b1e" stroke="#565e62" stroke-width="2"/>
+<text x="977" y="850" font-size="13" text-anchor="start" fill="#e0e4e1" font-weight="400" >SOLO</text>
+<rect id="soloLed" x="1031" y="837" width="48" height="11" fill="#465052" stroke="#737d7e"/>
+<text x="977" y="876" font-size="13" text-anchor="start" fill="#d0d7d4" font-weight="400" >48V</text>
+<text id="phantomLed1" x="1038" y="877" font-size="16" text-anchor="middle" fill="#697374" font-weight="400" >1</text>
+<text id="phantomLed2" x="1071" y="877" font-size="16" text-anchor="middle" fill="#697374" font-weight="400" >2</text>
+<text x="977" y="900" font-size="12" text-anchor="start" fill="#c1ccca" font-weight="400" >CLIP</text>
+<rect class="meter-segment" id="meter-0-L" x="1031" y="889" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<rect class="meter-segment" id="meter-0-R" x="1064" y="889" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<text x="977" y="924" font-size="12" text-anchor="start" fill="#c1ccca" font-weight="400" >−3</text>
+<rect class="meter-segment" id="meter-1-L" x="1031" y="913" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<rect class="meter-segment" id="meter-1-R" x="1064" y="913" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<text x="977" y="948" font-size="12" text-anchor="start" fill="#c1ccca" font-weight="400" >−6</text>
+<rect class="meter-segment" id="meter-2-L" x="1031" y="937" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<rect class="meter-segment" id="meter-2-R" x="1064" y="937" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<text x="977" y="972" font-size="12" text-anchor="start" fill="#c1ccca" font-weight="400" >−12</text>
+<rect class="meter-segment" id="meter-3-L" x="1031" y="961" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<rect class="meter-segment" id="meter-3-R" x="1064" y="961" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<text x="977" y="996" font-size="12" text-anchor="start" fill="#c1ccca" font-weight="400" >−18</text>
+<rect class="meter-segment" id="meter-4-L" x="1031" y="985" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<rect class="meter-segment" id="meter-4-R" x="1064" y="985" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<text x="977" y="1020" font-size="12" text-anchor="start" fill="#c1ccca" font-weight="400" >−30</text>
+<rect class="meter-segment" id="meter-5-L" x="1031" y="1009" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<rect class="meter-segment" id="meter-5-R" x="1064" y="1009" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<text x="977" y="1044" font-size="12" text-anchor="start" fill="#c1ccca" font-weight="400" >−42</text>
+<rect class="meter-segment" id="meter-6-L" x="1031" y="1033" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<rect class="meter-segment" id="meter-6-R" x="1064" y="1033" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<text x="977" y="1068" font-size="12" text-anchor="start" fill="#c1ccca" font-weight="400" >−54</text>
+<rect class="meter-segment" id="meter-7-L" x="1031" y="1057" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+<rect class="meter-segment" id="meter-7-R" x="1064" y="1057" width="16" height="11" fill="#333e40" stroke="#4a5556" stroke-width="1"/>
+</g>
+<circle cx="1270" cy="955" r="136" fill="#30373b" stroke="#172126" stroke-width="3" filter="url(#shadow)"/>
+<g id="encoderRing">
+<rect class="ring-segment" data-step="0" x="1181.85" y="1029.15" width="8" height="20" rx="2" transform="rotate(225.0 1185.85 1039.15)" fill="#53645c"/>
+<rect class="ring-segment" data-step="1" x="1171.59" y="1017.44" width="8" height="20" rx="2" transform="rotate(232.5 1175.59 1027.44)" fill="#53645c"/>
+<rect class="ring-segment" data-step="2" x="1162.94" y="1004.50" width="8" height="20" rx="2" transform="rotate(240.0 1166.94 1014.50)" fill="#53645c"/>
+<rect class="ring-segment" data-step="3" x="1156.06" y="990.54" width="8" height="20" rx="2" transform="rotate(247.5 1160.06 1000.54)" fill="#53645c"/>
+<rect class="ring-segment" data-step="4" x="1151.05" y="975.80" width="8" height="20" rx="2" transform="rotate(255.0 1155.05 985.80)" fill="#53645c"/>
+<rect class="ring-segment" data-step="5" x="1148.02" y="960.53" width="8" height="20" rx="2" transform="rotate(262.5 1152.02 970.53)" fill="#53645c"/>
+<rect class="ring-segment" data-step="6" x="1147.00" y="945.00" width="8" height="20" rx="2" transform="rotate(270.0 1151.00 955.00)" fill="#53645c"/>
+<rect class="ring-segment" data-step="7" x="1148.02" y="929.47" width="8" height="20" rx="2" transform="rotate(277.5 1152.02 939.47)" fill="#53645c"/>
+<rect class="ring-segment" data-step="8" x="1151.05" y="914.20" width="8" height="20" rx="2" transform="rotate(285.0 1155.05 924.20)" fill="#53645c"/>
+<rect class="ring-segment" data-step="9" x="1156.06" y="899.46" width="8" height="20" rx="2" transform="rotate(292.5 1160.06 909.46)" fill="#53645c"/>
+<rect class="ring-segment" data-step="10" x="1162.94" y="885.50" width="8" height="20" rx="2" transform="rotate(300.0 1166.94 895.50)" fill="#53645c"/>
+<rect class="ring-segment" data-step="11" x="1171.59" y="872.56" width="8" height="20" rx="2" transform="rotate(307.5 1175.59 882.56)" fill="#53645c"/>
+<rect class="ring-segment" data-step="12" x="1181.85" y="860.85" width="8" height="20" rx="2" transform="rotate(315.0 1185.85 870.85)" fill="#53645c"/>
+<rect class="ring-segment" data-step="13" x="1193.56" y="850.59" width="8" height="20" rx="2" transform="rotate(322.5 1197.56 860.59)" fill="#53645c"/>
+<rect class="ring-segment" data-step="14" x="1206.50" y="841.94" width="8" height="20" rx="2" transform="rotate(330.0 1210.50 851.94)" fill="#53645c"/>
+<rect class="ring-segment" data-step="15" x="1220.46" y="835.06" width="8" height="20" rx="2" transform="rotate(337.5 1224.46 845.06)" fill="#53645c"/>
+<rect class="ring-segment" data-step="16" x="1235.20" y="830.05" width="8" height="20" rx="2" transform="rotate(345.0 1239.20 840.05)" fill="#53645c"/>
+<rect class="ring-segment" data-step="17" x="1250.47" y="827.02" width="8" height="20" rx="2" transform="rotate(352.5 1254.47 837.02)" fill="#53645c"/>
+<rect class="ring-segment" data-step="18" x="1266.00" y="826.00" width="8" height="20" rx="2" transform="rotate(360.0 1270.00 836.00)" fill="#53645c"/>
+<rect class="ring-segment" data-step="19" x="1281.53" y="827.02" width="8" height="20" rx="2" transform="rotate(367.5 1285.53 837.02)" fill="#53645c"/>
+<rect class="ring-segment" data-step="20" x="1296.80" y="830.05" width="8" height="20" rx="2" transform="rotate(375.0 1300.80 840.05)" fill="#53645c"/>
+<rect class="ring-segment" data-step="21" x="1311.54" y="835.06" width="8" height="20" rx="2" transform="rotate(382.5 1315.54 845.06)" fill="#53645c"/>
+<rect class="ring-segment" data-step="22" x="1325.50" y="841.94" width="8" height="20" rx="2" transform="rotate(390.0 1329.50 851.94)" fill="#53645c"/>
+<rect class="ring-segment" data-step="23" x="1338.44" y="850.59" width="8" height="20" rx="2" transform="rotate(397.5 1342.44 860.59)" fill="#53645c"/>
+<rect class="ring-segment" data-step="24" x="1350.15" y="860.85" width="8" height="20" rx="2" transform="rotate(405.0 1354.15 870.85)" fill="#53645c"/>
+<rect class="ring-segment" data-step="25" x="1360.41" y="872.56" width="8" height="20" rx="2" transform="rotate(412.5 1364.41 882.56)" fill="#53645c"/>
+<rect class="ring-segment" data-step="26" x="1369.06" y="885.50" width="8" height="20" rx="2" transform="rotate(420.0 1373.06 895.50)" fill="#53645c"/>
+<rect class="ring-segment" data-step="27" x="1375.94" y="899.46" width="8" height="20" rx="2" transform="rotate(427.5 1379.94 909.46)" fill="#53645c"/>
+<rect class="ring-segment" data-step="28" x="1380.95" y="914.20" width="8" height="20" rx="2" transform="rotate(435.0 1384.95 924.20)" fill="#53645c"/>
+<rect class="ring-segment" data-step="29" x="1383.98" y="929.47" width="8" height="20" rx="2" transform="rotate(442.5 1387.98 939.47)" fill="#53645c"/>
+<rect class="ring-segment" data-step="30" x="1385.00" y="945.00" width="8" height="20" rx="2" transform="rotate(450.0 1389.00 955.00)" fill="#53645c"/>
+<rect class="ring-segment" data-step="31" x="1383.98" y="960.53" width="8" height="20" rx="2" transform="rotate(457.5 1387.98 970.53)" fill="#53645c"/>
+<rect class="ring-segment" data-step="32" x="1380.95" y="975.80" width="8" height="20" rx="2" transform="rotate(465.0 1384.95 985.80)" fill="#53645c"/>
+<rect class="ring-segment" data-step="33" x="1375.94" y="990.54" width="8" height="20" rx="2" transform="rotate(472.5 1379.94 1000.54)" fill="#53645c"/>
+<rect class="ring-segment" data-step="34" x="1369.06" y="1004.50" width="8" height="20" rx="2" transform="rotate(480.0 1373.06 1014.50)" fill="#53645c"/>
+<rect class="ring-segment" data-step="35" x="1360.41" y="1017.44" width="8" height="20" rx="2" transform="rotate(487.5 1364.41 1027.44)" fill="#53645c"/>
+<rect class="ring-segment" data-step="36" x="1350.15" y="1029.15" width="8" height="20" rx="2" transform="rotate(495.0 1354.15 1039.15)" fill="#53645c"/>
+</g><circle cx="1270" cy="955" r="94" fill="url(#knob)" stroke="#151f23" stroke-width="4"/><circle cx="1270" cy="955" r="86" fill="none" stroke="#687071" stroke-opacity=".25" stroke-width="2"/><g id="encoderPointer" transform="rotate(-135 1270 955)"><path d="M1270 872v17" stroke="#b6c5bb" stroke-width="4" stroke-linecap="round"/></g>
+<use href="#screwShape" x="158" y="532"/>
+<use href="#screwShape" x="750" y="532"/>
+<use href="#screwShape" x="1420" y="532"/>
+<use href="#screwShape" x="158" y="992"/>
+<use href="#screwShape" x="750" y="992"/>
+<use href="#screwShape" x="1148" y="821"/>
+<use href="#screwShape" x="1420" y="1044"/>
+</svg>
+<div id="channelStrips" class="channel-strips"></div>
+<button id="allMute" class="hardware-hit" style="--x:805;--y:527;--w:100;--h:72" aria-label="Заглушить все входы" title="Заглушить все входы"></button>
+<button id="tap" class="hardware-hit" style="--x:974;--y:527;--w:100;--h:72" aria-label="TAP tempo" title="TAP tempo"></button>
+<button class="hardware-hit" style="--x:805;--y:639;--w:100;--h:75" data-fx="fx1" aria-label="Выбрать FX1"></button>
+<button class="hardware-hit" style="--x:805;--y:722;--w:100;--h:75" data-fx="fx2" aria-label="Выбрать FX2"></button>
+<button class="hardware-hit bus" data-bus="mon1" style="--x:805;--y:826;--w:100;--h:75" aria-label="Выбрать MON1" title="Выбрать MON1"></button>
+<button class="hardware-hit bus" data-bus="mon2" style="--x:805;--y:908;--w:100;--h:75" aria-label="Выбрать MON2" title="Выбрать MON2"></button>
+<button class="hardware-hit bus" data-bus="main" style="--x:805;--y:1011;--w:100;--h:75" aria-label="Выбрать MAIN" title="Выбрать MAIN"></button>
+<button id="usbButton" class="hardware-hit" style="--x:1146;--y:520;--w:84;--h:90" aria-label="Выбрать USB/BT" title="Выбрать USB/BT"></button>
+<button id="meterHit" class="hardware-hit" style="--x:970;--y:820;--w:130;--h:270" aria-label="Показания индикаторов"></button>
+<span id="usbValue" class="usb-readout">—</span>
+<input id="masterRange" class="master-hit" style="--x:1131;--y:817;--w:278;--h:276" type="range" min="0" max="127" step="1" value="0" aria-label="Уровень MAIN" disabled>
+</div>
+</section>
+<div class="surface-toolbar"><div class="layer-controls"><label for="layerSelect">Слой фейдеров</label><select id="layerSelect"><option value="main">MAIN</option><option value="mon1">MON 1 · посылы</option><option value="mon2">MON 2 · посылы</option><option value="fx1">FX 1 · посылы</option><option value="fx2">FX 2 · посылы</option></select><span id="meterStatus">Индикаторы: нет данных</span></div><div><button id="snapshotsJump">▦ Снапшоты</button><button id="channelMenu">Параметры канала</button><button id="outputMenu">Шины и FX</button><button id="metersMenu">Индикаторы</button></div></div>
+
+    <section id="snapshotPanel" class="snapshot-panel" aria-label="Снапшоты микшера"><div class="section-heading"><div><span class="eyebrow">ОДНО КАСАНИЕ — ДРУГОЙ РЕЖИМ</span><h2>Снапшоты</h2></div><p id="snapshotDescription">Внутренние слоты микшера · 1–15</p></div><div id="snapshotBank" class="snapshot-bank"></div><p id="lastCommand" class="last-command">Снапшот не выбран. Текущий номер не считывается.</p></section>
+    <footer class="page-footer"><span>FLOW 8 CONTROL <b>0.9.0-beta.1</b></span><span id="feedbackNote">Уровни — из микшера. Mute, Solo и +48 V — команды без подтверждения состояния.</span></footer>
+  </main>
+
+  <dialog id="channelDialog"><form method="dialog"><button class="dialog-close" aria-label="Закрыть">×</button></form>
+    <span class="eyebrow">FLOW 8 · ПАРАМЕТРЫ</span><h2 id="dialogTitle">MIC 1</h2>
+    <label for="parameterTarget">Канал / шина</label><select id="parameterTarget"></select>
+    <p class="dialog-note" id="parameterNote">Значения обновляются из микшера. Неизвестные поля отмечены явно.</p>
+    <div id="channelActions"></div><div id="advancedControls"></div>
+    <p id="phantomNote" class="dialog-note hidden">+48 V: сначала подтверждённый Mute, затем питание. Канал остаётся заглушённым. После стабилизации питания включите звук отдельно.</p>
+  </dialog>
+  <dialog id="meterDialog"><form method="dialog"><button class="dialog-close" aria-label="Закрыть индикаторы">×</button></form><h2>Сигнальные индикаторы</h2><p id="meterDetails"></p><p id="meterFlags"></p><p class="dialog-note">Уровень фейдера не является уровнем сигнала. Шкала L/R и CLIP включаются только после проверки декодирования потока.</p></dialog>
+  <div id="toast" class="toast hidden" role="status"></div>
+<script>
+// Standalone DEMO only. This file cannot connect to USB, Bluetooth or MQTT.
+const demoState = {"mode": "demo", "connection": {"usb": false, "ble": false, "mqtt": false}, "fresh": true, "last_sync": 1795976961.9988282, "levels": {"ch1": {"name": "MIC 1", "db": -5.24, "cc": 103}, "ch2": {"name": "MIC 2", "db": -144.0, "cc": 0}, "ch3": {"name": "INPUT 3", "db": -14.76, "cc": 88}, "ch4": {"name": "INPUT 4", "db": -17.3, "cc": 84}, "ch5": {"name": "5 / 6", "db": -9.68, "cc": 96}, "ch6": {"name": "7 / 8", "db": -12.22, "cc": 92}, "usb": {"name": "USB / BT", "db": -7.14, "cc": 100}, "main": {"name": "MAIN", "db": -2.7, "cc": 107}, "mon1": {"name": "MON 1", "db": -7.78, "cc": 99}, "mon2": {"name": "MON 2", "db": -16.03, "cc": 86}}, "commands": [], "error": null, "parameters": {"ch1": {"level": {"value": -5.24, "midi": 103, "source": "demo", "confidence": "demo"}, "mute": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "solo": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "pan": {"value": 0.01, "midi": 64, "source": "demo", "confidence": "demo"}, "gain": {"value": 20.31, "midi": 64, "source": "demo", "confidence": "demo"}, "low_cut": {"value": 312.28, "midi": 64, "source": "demo", "confidence": "demo"}, "compressor": {"value": 64.0, "midi": 64, "source": "demo", "confidence": "demo"}, "phantom": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "eq_low": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_low_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "send_mon1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_mon2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}}, "ch2": {"level": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "mute": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "solo": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "pan": {"value": 0.01, "midi": 64, "source": "demo", "confidence": "demo"}, "gain": {"value": 20.31, "midi": 64, "source": "demo", "confidence": "demo"}, "low_cut": {"value": 312.28, "midi": 64, "source": "demo", "confidence": "demo"}, "compressor": {"value": 64.0, "midi": 64, "source": "demo", "confidence": "demo"}, "phantom": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "eq_low": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_low_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "send_mon1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_mon2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}}, "ch3": {"level": {"value": -14.76, "midi": 88, "source": "demo", "confidence": "demo"}, "mute": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "solo": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "pan": {"value": 0.01, "midi": 64, "source": "demo", "confidence": "demo"}, "gain": {"value": 20.31, "midi": 64, "source": "demo", "confidence": "demo"}, "low_cut": {"value": 312.28, "midi": 64, "source": "demo", "confidence": "demo"}, "compressor": {"value": 64.0, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_low": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_low_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "send_mon1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_mon2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}}, "ch4": {"level": {"value": -17.3, "midi": 84, "source": "demo", "confidence": "demo"}, "mute": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "solo": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "pan": {"value": 0.01, "midi": 64, "source": "demo", "confidence": "demo"}, "gain": {"value": 20.31, "midi": 64, "source": "demo", "confidence": "demo"}, "low_cut": {"value": 312.28, "midi": 64, "source": "demo", "confidence": "demo"}, "compressor": {"value": 64.0, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_low": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_low_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "send_mon1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_mon2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}}, "ch5": {"level": {"value": -9.68, "midi": 96, "source": "demo", "confidence": "demo"}, "mute": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "solo": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "pan": {"value": 0.01, "midi": 64, "source": "demo", "confidence": "demo"}, "gain": {"value": 20.31, "midi": 64, "source": "demo", "confidence": "demo"}, "low_cut": {"value": 312.28, "midi": 64, "source": "demo", "confidence": "demo"}, "compressor": {"value": 64.0, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_low": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_low_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "send_mon1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_mon2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}}, "ch6": {"level": {"value": -12.22, "midi": 92, "source": "demo", "confidence": "demo"}, "mute": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "solo": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "pan": {"value": 0.01, "midi": 64, "source": "demo", "confidence": "demo"}, "gain": {"value": 20.31, "midi": 64, "source": "demo", "confidence": "demo"}, "low_cut": {"value": 312.28, "midi": 64, "source": "demo", "confidence": "demo"}, "compressor": {"value": 64.0, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_low": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_low_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "send_mon1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_mon2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}}, "usb": {"level": {"value": -7.14, "midi": 100, "source": "demo", "confidence": "demo"}, "mute": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "solo": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}, "pan": {"value": 0.01, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_low": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_low_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high_mid": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_high": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "send_mon1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_mon2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx1": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}, "send_fx2": {"value": -144.0, "midi": 0, "source": "demo", "confidence": "demo"}}, "main": {"level": {"value": -2.7, "midi": 107, "source": "demo", "confidence": "demo"}, "limiter": {"value": -14.88, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_62": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_125": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_250": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_500": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_1000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_2000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_4000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_8000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_16000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "pan": {"value": 0.01, "midi": 64, "source": "demo", "confidence": "demo"}}, "mon1": {"level": {"value": -7.78, "midi": 99, "source": "demo", "confidence": "demo"}, "limiter": {"value": -14.88, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_62": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_125": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_250": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_500": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_1000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_2000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_4000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_8000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_16000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}}, "mon2": {"level": {"value": -16.03, "midi": 86, "source": "demo", "confidence": "demo"}, "limiter": {"value": -14.88, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_62": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_125": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_250": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_500": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_1000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_2000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_4000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_8000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}, "eq_16000": {"value": 0.12, "midi": 64, "source": "demo", "confidence": "demo"}}, "fx1": {"level": {"value": -30.0, "midi": 64, "source": "demo", "confidence": "demo"}, "preset": {"value": 1, "midi": 1, "source": "demo", "confidence": "demo"}, "param1": {"value": 64.0, "midi": 64, "source": "demo", "confidence": "demo"}, "param2": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}}, "fx2": {"level": {"value": -30.0, "midi": 64, "source": "demo", "confidence": "demo"}, "preset": {"value": 1, "midi": 1, "source": "demo", "confidence": "demo"}, "param1": {"value": 64.0, "midi": 64, "source": "demo", "confidence": "demo"}, "param2": {"value": false, "midi": false, "source": "demo", "confidence": "demo"}}}, "catalog": {"ch1": {"level": {"label": "Уровень", "group": "Уровень", "controller": 7, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 1}, "mute": {"label": "Mute", "group": "Звук", "controller": 5, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 1}, "solo": {"label": "Solo", "group": "Звук", "controller": 6, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 1}, "pan": {"label": "Pan / Balance", "group": "Звук", "controller": 10, "min": 0, "max": 127, "unit": "", "physical": [-1, 1], "kind": "number", "channel": 1}, "gain": {"label": "Gain", "group": "Обработка", "controller": 8, "min": 0, "max": 127, "unit": "dB", "physical": [-20, 60], "kind": "number", "channel": 1}, "low_cut": {"label": "Low Cut", "group": "Обработка", "controller": 9, "min": 0, "max": 127, "unit": "Hz", "physical": [20, 600], "kind": "number", "channel": 1}, "compressor": {"label": "Компрессор", "group": "Обработка", "controller": 11, "min": 0, "max": 100, "unit": "%", "physical": [0, 100], "kind": "number", "channel": 1}, "phantom": {"label": "Питание +48 V", "group": "Питание", "controller": 12, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 1}, "eq_low": {"label": "Low", "group": "EQ", "controller": 1, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 1}, "eq_low_mid": {"label": "Low Mid", "group": "EQ", "controller": 2, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 1}, "eq_high_mid": {"label": "High Mid", "group": "EQ", "controller": 3, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 1}, "eq_high": {"label": "High", "group": "EQ", "controller": 4, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 1}, "send_mon1": {"label": "Посыл MON 1", "group": "Посылы", "controller": 14, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 1}, "send_mon2": {"label": "Посыл MON 2", "group": "Посылы", "controller": 15, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 1}, "send_fx1": {"label": "Посыл FX 1", "group": "Посылы", "controller": 16, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 1}, "send_fx2": {"label": "Посыл FX 2", "group": "Посылы", "controller": 17, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 1}}, "ch2": {"level": {"label": "Уровень", "group": "Уровень", "controller": 7, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 2}, "mute": {"label": "Mute", "group": "Звук", "controller": 5, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 2}, "solo": {"label": "Solo", "group": "Звук", "controller": 6, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 2}, "pan": {"label": "Pan / Balance", "group": "Звук", "controller": 10, "min": 0, "max": 127, "unit": "", "physical": [-1, 1], "kind": "number", "channel": 2}, "gain": {"label": "Gain", "group": "Обработка", "controller": 8, "min": 0, "max": 127, "unit": "dB", "physical": [-20, 60], "kind": "number", "channel": 2}, "low_cut": {"label": "Low Cut", "group": "Обработка", "controller": 9, "min": 0, "max": 127, "unit": "Hz", "physical": [20, 600], "kind": "number", "channel": 2}, "compressor": {"label": "Компрессор", "group": "Обработка", "controller": 11, "min": 0, "max": 100, "unit": "%", "physical": [0, 100], "kind": "number", "channel": 2}, "phantom": {"label": "Питание +48 V", "group": "Питание", "controller": 12, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 2}, "eq_low": {"label": "Low", "group": "EQ", "controller": 1, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 2}, "eq_low_mid": {"label": "Low Mid", "group": "EQ", "controller": 2, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 2}, "eq_high_mid": {"label": "High Mid", "group": "EQ", "controller": 3, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 2}, "eq_high": {"label": "High", "group": "EQ", "controller": 4, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 2}, "send_mon1": {"label": "Посыл MON 1", "group": "Посылы", "controller": 14, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 2}, "send_mon2": {"label": "Посыл MON 2", "group": "Посылы", "controller": 15, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 2}, "send_fx1": {"label": "Посыл FX 1", "group": "Посылы", "controller": 16, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 2}, "send_fx2": {"label": "Посыл FX 2", "group": "Посылы", "controller": 17, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 2}}, "ch3": {"level": {"label": "Уровень", "group": "Уровень", "controller": 7, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 3}, "mute": {"label": "Mute", "group": "Звук", "controller": 5, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 3}, "solo": {"label": "Solo", "group": "Звук", "controller": 6, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 3}, "pan": {"label": "Pan / Balance", "group": "Звук", "controller": 10, "min": 0, "max": 127, "unit": "", "physical": [-1, 1], "kind": "number", "channel": 3}, "gain": {"label": "Gain", "group": "Обработка", "controller": 8, "min": 0, "max": 127, "unit": "dB", "physical": [-20, 60], "kind": "number", "channel": 3}, "low_cut": {"label": "Low Cut", "group": "Обработка", "controller": 9, "min": 0, "max": 127, "unit": "Hz", "physical": [20, 600], "kind": "number", "channel": 3}, "compressor": {"label": "Компрессор", "group": "Обработка", "controller": 11, "min": 0, "max": 100, "unit": "%", "physical": [0, 100], "kind": "number", "channel": 3}, "eq_low": {"label": "Low", "group": "EQ", "controller": 1, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 3}, "eq_low_mid": {"label": "Low Mid", "group": "EQ", "controller": 2, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 3}, "eq_high_mid": {"label": "High Mid", "group": "EQ", "controller": 3, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 3}, "eq_high": {"label": "High", "group": "EQ", "controller": 4, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 3}, "send_mon1": {"label": "Посыл MON 1", "group": "Посылы", "controller": 14, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 3}, "send_mon2": {"label": "Посыл MON 2", "group": "Посылы", "controller": 15, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 3}, "send_fx1": {"label": "Посыл FX 1", "group": "Посылы", "controller": 16, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 3}, "send_fx2": {"label": "Посыл FX 2", "group": "Посылы", "controller": 17, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 3}}, "ch4": {"level": {"label": "Уровень", "group": "Уровень", "controller": 7, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 4}, "mute": {"label": "Mute", "group": "Звук", "controller": 5, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 4}, "solo": {"label": "Solo", "group": "Звук", "controller": 6, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 4}, "pan": {"label": "Pan / Balance", "group": "Звук", "controller": 10, "min": 0, "max": 127, "unit": "", "physical": [-1, 1], "kind": "number", "channel": 4}, "gain": {"label": "Gain", "group": "Обработка", "controller": 8, "min": 0, "max": 127, "unit": "dB", "physical": [-20, 60], "kind": "number", "channel": 4}, "low_cut": {"label": "Low Cut", "group": "Обработка", "controller": 9, "min": 0, "max": 127, "unit": "Hz", "physical": [20, 600], "kind": "number", "channel": 4}, "compressor": {"label": "Компрессор", "group": "Обработка", "controller": 11, "min": 0, "max": 100, "unit": "%", "physical": [0, 100], "kind": "number", "channel": 4}, "eq_low": {"label": "Low", "group": "EQ", "controller": 1, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 4}, "eq_low_mid": {"label": "Low Mid", "group": "EQ", "controller": 2, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 4}, "eq_high_mid": {"label": "High Mid", "group": "EQ", "controller": 3, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 4}, "eq_high": {"label": "High", "group": "EQ", "controller": 4, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 4}, "send_mon1": {"label": "Посыл MON 1", "group": "Посылы", "controller": 14, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 4}, "send_mon2": {"label": "Посыл MON 2", "group": "Посылы", "controller": 15, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 4}, "send_fx1": {"label": "Посыл FX 1", "group": "Посылы", "controller": 16, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 4}, "send_fx2": {"label": "Посыл FX 2", "group": "Посылы", "controller": 17, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 4}}, "ch5": {"level": {"label": "Уровень", "group": "Уровень", "controller": 7, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 5}, "mute": {"label": "Mute", "group": "Звук", "controller": 5, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 5}, "solo": {"label": "Solo", "group": "Звук", "controller": 6, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 5}, "pan": {"label": "Pan / Balance", "group": "Звук", "controller": 10, "min": 0, "max": 127, "unit": "", "physical": [-1, 1], "kind": "number", "channel": 5}, "gain": {"label": "Gain", "group": "Обработка", "controller": 8, "min": 0, "max": 127, "unit": "dB", "physical": [-20, 60], "kind": "number", "channel": 5}, "low_cut": {"label": "Low Cut", "group": "Обработка", "controller": 9, "min": 0, "max": 127, "unit": "Hz", "physical": [20, 600], "kind": "number", "channel": 5}, "compressor": {"label": "Компрессор", "group": "Обработка", "controller": 11, "min": 0, "max": 100, "unit": "%", "physical": [0, 100], "kind": "number", "channel": 5}, "eq_low": {"label": "Low", "group": "EQ", "controller": 1, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 5}, "eq_low_mid": {"label": "Low Mid", "group": "EQ", "controller": 2, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 5}, "eq_high_mid": {"label": "High Mid", "group": "EQ", "controller": 3, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 5}, "eq_high": {"label": "High", "group": "EQ", "controller": 4, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 5}, "send_mon1": {"label": "Посыл MON 1", "group": "Посылы", "controller": 14, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 5}, "send_mon2": {"label": "Посыл MON 2", "group": "Посылы", "controller": 15, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 5}, "send_fx1": {"label": "Посыл FX 1", "group": "Посылы", "controller": 16, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 5}, "send_fx2": {"label": "Посыл FX 2", "group": "Посылы", "controller": 17, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 5}}, "ch6": {"level": {"label": "Уровень", "group": "Уровень", "controller": 7, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 6}, "mute": {"label": "Mute", "group": "Звук", "controller": 5, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 6}, "solo": {"label": "Solo", "group": "Звук", "controller": 6, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 6}, "pan": {"label": "Pan / Balance", "group": "Звук", "controller": 10, "min": 0, "max": 127, "unit": "", "physical": [-1, 1], "kind": "number", "channel": 6}, "gain": {"label": "Gain", "group": "Обработка", "controller": 8, "min": 0, "max": 127, "unit": "dB", "physical": [-20, 60], "kind": "number", "channel": 6}, "low_cut": {"label": "Low Cut", "group": "Обработка", "controller": 9, "min": 0, "max": 127, "unit": "Hz", "physical": [20, 600], "kind": "number", "channel": 6}, "compressor": {"label": "Компрессор", "group": "Обработка", "controller": 11, "min": 0, "max": 100, "unit": "%", "physical": [0, 100], "kind": "number", "channel": 6}, "eq_low": {"label": "Low", "group": "EQ", "controller": 1, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 6}, "eq_low_mid": {"label": "Low Mid", "group": "EQ", "controller": 2, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 6}, "eq_high_mid": {"label": "High Mid", "group": "EQ", "controller": 3, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 6}, "eq_high": {"label": "High", "group": "EQ", "controller": 4, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 6}, "send_mon1": {"label": "Посыл MON 1", "group": "Посылы", "controller": 14, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 6}, "send_mon2": {"label": "Посыл MON 2", "group": "Посылы", "controller": 15, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 6}, "send_fx1": {"label": "Посыл FX 1", "group": "Посылы", "controller": 16, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 6}, "send_fx2": {"label": "Посыл FX 2", "group": "Посылы", "controller": 17, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 6}}, "usb": {"level": {"label": "Уровень", "group": "Уровень", "controller": 7, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 7}, "mute": {"label": "Mute", "group": "Звук", "controller": 5, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 7}, "solo": {"label": "Solo", "group": "Звук", "controller": 6, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 7}, "pan": {"label": "Pan / Balance", "group": "Звук", "controller": 10, "min": 0, "max": 127, "unit": "", "physical": [-1, 1], "kind": "number", "channel": 7}, "eq_low": {"label": "Low", "group": "EQ", "controller": 1, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 7}, "eq_low_mid": {"label": "Low Mid", "group": "EQ", "controller": 2, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 7}, "eq_high_mid": {"label": "High Mid", "group": "EQ", "controller": 3, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 7}, "eq_high": {"label": "High", "group": "EQ", "controller": 4, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 7}, "send_mon1": {"label": "Посыл MON 1", "group": "Посылы", "controller": 14, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 7}, "send_mon2": {"label": "Посыл MON 2", "group": "Посылы", "controller": 15, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 7}, "send_fx1": {"label": "Посыл FX 1", "group": "Посылы", "controller": 16, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 7}, "send_fx2": {"label": "Посыл FX 2", "group": "Посылы", "controller": 17, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 7}}, "main": {"level": {"label": "Уровень", "group": "Уровень", "controller": 7, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 8}, "limiter": {"label": "Limiter", "group": "Обработка", "controller": 8, "min": 0, "max": 127, "unit": "dB", "physical": [-30, 0], "kind": "number", "channel": 8}, "eq_62": {"label": "62 Hz", "group": "EQ", "controller": 11, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 8}, "eq_125": {"label": "125 Hz", "group": "EQ", "controller": 12, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 8}, "eq_250": {"label": "250 Hz", "group": "EQ", "controller": 13, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 8}, "eq_500": {"label": "500 Hz", "group": "EQ", "controller": 14, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 8}, "eq_1000": {"label": "1000 Hz", "group": "EQ", "controller": 15, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 8}, "eq_2000": {"label": "2000 Hz", "group": "EQ", "controller": 16, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 8}, "eq_4000": {"label": "4000 Hz", "group": "EQ", "controller": 17, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 8}, "eq_8000": {"label": "8000 Hz", "group": "EQ", "controller": 18, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 8}, "eq_16000": {"label": "16000 Hz", "group": "EQ", "controller": 19, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 8}, "pan": {"label": "Balance", "group": "Звук", "controller": 10, "min": 0, "max": 127, "unit": "", "physical": [-1, 1], "kind": "number", "channel": 8}}, "mon1": {"level": {"label": "Уровень", "group": "Уровень", "controller": 7, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 9}, "limiter": {"label": "Limiter", "group": "Обработка", "controller": 8, "min": 0, "max": 127, "unit": "dB", "physical": [-30, 0], "kind": "number", "channel": 9}, "eq_62": {"label": "62 Hz", "group": "EQ", "controller": 11, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 9}, "eq_125": {"label": "125 Hz", "group": "EQ", "controller": 12, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 9}, "eq_250": {"label": "250 Hz", "group": "EQ", "controller": 13, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 9}, "eq_500": {"label": "500 Hz", "group": "EQ", "controller": 14, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 9}, "eq_1000": {"label": "1000 Hz", "group": "EQ", "controller": 15, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 9}, "eq_2000": {"label": "2000 Hz", "group": "EQ", "controller": 16, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 9}, "eq_4000": {"label": "4000 Hz", "group": "EQ", "controller": 17, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 9}, "eq_8000": {"label": "8000 Hz", "group": "EQ", "controller": 18, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 9}, "eq_16000": {"label": "16000 Hz", "group": "EQ", "controller": 19, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 9}}, "mon2": {"level": {"label": "Уровень", "group": "Уровень", "controller": 7, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 10}, "limiter": {"label": "Limiter", "group": "Обработка", "controller": 8, "min": 0, "max": 127, "unit": "dB", "physical": [-30, 0], "kind": "number", "channel": 10}, "eq_62": {"label": "62 Hz", "group": "EQ", "controller": 11, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 10}, "eq_125": {"label": "125 Hz", "group": "EQ", "controller": 12, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 10}, "eq_250": {"label": "250 Hz", "group": "EQ", "controller": 13, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 10}, "eq_500": {"label": "500 Hz", "group": "EQ", "controller": 14, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 10}, "eq_1000": {"label": "1000 Hz", "group": "EQ", "controller": 15, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 10}, "eq_2000": {"label": "2000 Hz", "group": "EQ", "controller": 16, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 10}, "eq_4000": {"label": "4000 Hz", "group": "EQ", "controller": 17, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 10}, "eq_8000": {"label": "8000 Hz", "group": "EQ", "controller": 18, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 10}, "eq_16000": {"label": "16000 Hz", "group": "EQ", "controller": 19, "min": 0, "max": 127, "unit": "dB", "physical": [-15, 15], "kind": "number", "channel": 10}}, "fx1": {"level": {"label": "Уровень", "group": "Уровень", "controller": 7, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 11}, "preset": {"label": "Пресет", "group": "Эффект", "controller": null, "min": 1, "max": 16, "unit": "", "physical": null, "kind": "select", "channel": 14}, "param1": {"label": "Параметр 1", "group": "Эффект", "controller": 1, "min": 0, "max": 100, "unit": "%", "physical": [0, 100], "kind": "number", "channel": 14}, "param2": {"label": "Параметр 2 · A/B", "group": "Эффект", "controller": 2, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 14}}, "fx2": {"level": {"label": "Уровень", "group": "Уровень", "controller": 7, "min": 0, "max": 127, "unit": "dB", "physical": [-70, 10], "kind": "number", "channel": 12}, "preset": {"label": "Пресет", "group": "Эффект", "controller": null, "min": 1, "max": 16, "unit": "", "physical": null, "kind": "select", "channel": 15}, "param1": {"label": "Параметр 1", "group": "Эффект", "controller": 1, "min": 0, "max": 100, "unit": "%", "physical": [0, 100], "kind": "number", "channel": 15}, "param2": {"label": "Параметр 2 · A/B", "group": "Эффект", "controller": 2, "min": 0, "max": 127, "unit": "", "physical": null, "kind": "switch", "channel": 15}}}, "snapshot_names": ["DEMO 1", "DEMO 2", "DEMO 3", "DEMO 4", "DEMO 5", "DEMO 6", "DEMO 7", "DEMO 8", "DEMO 9", "DEMO 10", "DEMO 11", "DEMO 12", "DEMO 13", "DEMO 14", "DEMO 15"], "meters": {"raw": null, "calibrated": false, "left_db": null, "right_db": null, "clip_left": null, "clip_right": null, "at": null, "fresh": false}, "capabilities": {"level_feedback": true, "mute_feedback": true, "phantom_feedback": true, "send_feedback": true, "phones_control": false}, "revision": 147};
+demoState.last_sync = Date.now()/1000;
+function demoSet(target,parameter,value){
+  const item=demoState.catalog[target][parameter];
+  const physical=parameter==='level' || parameter.startsWith('send_') ? value===0 ? -144 : -70+(value-1)*80/126 : item.physical ? item.physical[0]+(item.physical[1]-item.physical[0])*value/item.max : value;
+  demoState.parameters[target][parameter]={value:typeof physical==='number' ? Math.round(physical*100)/100 : physical,midi:value,source:'demo',confidence:'demo'};
+  if(parameter==='level' && demoState.levels[target])Object.assign(demoState.levels[target],{cc:value,db:Math.round(physical*100)/100});
+}
+window.fetch = async (url, options={}) => {
+  if (String(url).includes('api/command')) {
+    const command = JSON.parse(options.body);
+    if(command.op==='parameter')demoSet(command.target,command.parameter,command.value);
+    if(['mute','solo','phantom'].includes(command.op)){if(command.op==='phantom')demoSet(command.target,'mute',true);demoSet(command.target,command.op,command.value);}
+    if (command.op === 'level') {
+      demoSet(command.target,'level',command.value);
+      const level = demoState.levels[command.target];
+      level.cc = command.value;
+      level.db = command.value === 0 ? -144 : Math.round((-70+(command.value-1)*80/126)*100)/100;
+    }
+    if (command.op === 'snapshot') {
+      let i=0;
+      for(const [key,level] of Object.entries(demoState.levels)) {
+        level.cc=Math.max(0,108-command.slot*3-i++*4);
+        demoSet(key,'level',level.cc);
+        level.db=level.cc===0 ? -144 : Math.round((-70+(level.cc-1)*80/126)*100)/100;
+      }
+    }
+    demoState.commands.unshift({...command,at:Date.now()/1000});
+    demoState.commands=demoState.commands.slice(0,12);
+    demoState.last_sync=Math.max(Date.now()/1000,demoState.last_sync+.001);
+    demoState.revision++;
+    return {ok:true,json:async()=>({accepted:true})};
+  }
+  return {ok:true,json:async()=>structuredClone(demoState)};
+};
+window.WebSocket = class {
+  constructor() {
+    this.timer=setInterval(()=>{
+      if(this.onmessage) this.onmessage({data:JSON.stringify(demoState)});
+    },250);
+  }
+  close() { clearInterval(this.timer); if(this.onclose) this.onclose(); }
+};
+</script><script>"use strict";
+const $ = (selector) => document.querySelector(selector);
+let state = null;
+let selected = "main";
+let layer = "main";
+let activeChannel = "ch1";
+let socket;
+let reconnectTimer;
+let serverAvailable = false;
+const edits = new Map();
+const queued = new Map();
+const labels = ["MIC 1", "MIC 2", "INPUT 3", "INPUT 4", "5 / 6", "7 / 8"];
+const channelRoot = $("#channelStrips");
+
+for (let i = 1; i <= 6; i++) {
+  const strip = document.createElement("div");
+  strip.className = "channel-strip";
+  strip.dataset.target = `ch${i}`;
+  strip.style.setProperty("--cx", [100,216,333,450,566,684][i-1]);
+  strip.innerHTML = `<button class="channel-name" title="Параметры канала. Окно показывает уровень фейдера, не уровень сигнала."><span class="channel-label">${labels[i-1]}</span><span class="fader-value">— dB</span><span class="channel-state">ОЖИДАНИЕ</span></button><div class="fader-assembly"><div class="fader-cap"></div><input type="range" min="0" max="127" step="1" value="0" aria-label="${labels[i-1]}: уровень в MAIN" disabled></div>`;
+  channelRoot.append(strip);
+  strip.querySelector("button").addEventListener("click", () => showChannel(`ch${i}`));
+  wireRange(strip.querySelector("input"), () => layer === "main" ? `ch${i}` : `ch${i}/send_${layer}`);
+}
+
+for (let slot = 1; slot <= 15; slot++) {
+  const button = document.createElement("button");
+  button.className = "snapshot-button";
+  button.dataset.slot = String(slot);
+  button.textContent = String(slot).padStart(2,"0");
+  button.title = `Загрузить внутренний снапшот ${slot}`;
+  button.setAttribute("aria-label", button.title);
+  button.addEventListener("click", async () => {
+    if (await send({op:"snapshot", slot})) {
+      document.querySelectorAll(".snapshot-button").forEach(b => b.classList.remove("requested"));
+      button.classList.add("requested");
+    }
+  });
+  $("#snapshotBank").append(button);
+}
+
+function dbText(db) {
+  if (db === null || db === undefined) return "—";
+  return db < -70 ? "OFF" : db.toFixed(1).replace(".", ",");
+}
+function estimatedDb(cc) { return cc === 0 ? "OFF" : ( -70 + (cc - 1) * 80 / 126 ).toFixed(1).replace(".", ","); }
+function notify(text, error=false) {
+  const toast = $("#toast");
+  toast.textContent = text;
+  toast.classList.remove("hidden");
+  toast.classList.toggle("error",error);
+  clearTimeout(notify.timer);
+  notify.timer = setTimeout(() => toast.classList.add("hidden"), 3600);
+}
+async function send(command, silent=false) {
+  try {
+    if (command.op !== "sync" && !canCommand(command.op === "level")) {
+      throw new Error("Команда недоступна: проверьте подключение и свежесть состояния");
+    }
+    const response = await fetch("api/command", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(command)});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Команда отклонена");
+    if (!silent) notify(state?.mode === "demo" ? "DEMO: изменена имитация. Микшер не управляется." : "Команда отправлена · ждём подтверждение состояния");
+    return true;
+  } catch (error) {
+    notify(error.message, true);
+    return false;
+  }
+}
+function canCommand(needsFeedback=false) {
+  return Boolean(serverAvailable && state && (state.mode === "demo" || state.connection.usb) && (!needsFeedback || state.fresh));
+}
+function rangeCommand(key,value){
+  const [target,parameter]=key.split('/');
+  return parameter || ["fx1","fx2"].includes(target) ? {op:"parameter",target,parameter:parameter || "level",value} : {op:"level",target,value};
+}
+function pendingEdit(key,value){
+  const pending={value,at:Date.now(),sync:state?.last_sync};
+  edits.set(key,pending);
+  setTimeout(()=>{
+    if(edits.get(key)===pending){edits.delete(key);notify("Микшер не подтвердил заданное значение. Показано прочитанное состояние.",true);renderLevels();}
+  },6000);
+}
+function wireRange(input, target) {
+  let editedKey=null;
+  input.addEventListener("input",()=>{
+    if(input.disabled || !canCommand(true))return;
+    const key=target(),value=Number(input.value);editedKey=key;
+    pendingEdit(key,value);clearTimeout(queued.get(key));
+    queued.set(key,setTimeout(()=>{queued.delete(key);send(rangeCommand(key,value),true).then(ok=>{if(!ok){edits.delete(key);renderLevels();}});},90));
+    renderLevels();
+  });
+  input.addEventListener("change",()=>{
+    if(input.disabled || !canCommand(true))return;
+    const key=editedKey || target(),value=edits.get(key)?.value ?? Number(input.value);editedKey=null;
+    clearTimeout(queued.get(key));queued.delete(key);
+    send(rangeCommand(key,value),true).then(ok=>{if(!ok){edits.delete(key);renderLevels();}});
+  });
+}
+function stripLevel(index){
+  const target=`ch${index}`;
+  if(layer==="main")return {key:target,level:state.levels[target]};
+  const key=target+"/send_"+layer,entry=state.parameters?.[target]?.["send_"+layer];
+  return {key,level:{name:state.levels[target].name,cc:entry?.midi ?? null,db:entry?.value ?? null}};
+}
+wireRange($("#masterRange"), () => selected);
+
+function renderLevels() {
+  if (!state) return;
+  for (let i=1;i<=6;i++) {
+    const strip=channelRoot.children[i-1];
+    const {key,level}=stripLevel(i),pending=edits.get(key);
+    strip.querySelector("input").disabled = !canCommand(true);
+    strip.querySelector(".channel-label").textContent=level.name;
+    strip.querySelector("input").setAttribute("aria-label",`${level.name}: ${layer.toUpperCase()}`);
+    if (document.activeElement !== strip.querySelector("input") || !pending) strip.querySelector("input").value = pending?.value ?? level.cc ?? 0;
+    strip.querySelector(".fader-value").textContent = (pending ? estimatedDb(pending.value) : dbText(level.db)) + ((pending ? pending.value === 0 : level.db == null || level.db < -70) ? "" : " dB");
+    strip.classList.toggle("pending", Boolean(pending));
+    strip.classList.toggle("unknown", level.db === null);
+    strip.classList.toggle("stale", !state.fresh);
+    const status = pending ? "ЗАДАНО" : !state.fresh ? "НЕТ СВЯЗИ" : level.db == null ? "НЕТ ДАННЫХ" : state.mode === "demo" ? "DEMO" : layer.toUpperCase();
+    strip.querySelector(".channel-state").textContent = status;
+    strip.querySelector("button").setAttribute("aria-label", `${level.name}: ${strip.querySelector(".fader-value").textContent}, ${status}. Параметры канала`);
+    const shownDb = pending ? ccDb(pending.value) : level.db;
+    strip.querySelector(".fader-cap").style.setProperty("--position", `${dbPosition(shownDb)}%`);
+    strip.classList.toggle("active", activeChannel === `ch${i}`);
+  }
+  const level=state.levels[selected] || {name:selected.toUpperCase(),cc:state.parameters?.[selected]?.level?.midi ?? null,db:state.parameters?.[selected]?.level?.value ?? null}, pending=edits.get(selected);
+  const value=pending?.value ?? level.cc ?? 0;
+  $("#selectedName").textContent=level.name+(selected==="usb" ? "" : " OUT");
+  $("#selectedDb").textContent=pending ? estimatedDb(value) : dbText(level.db);
+  $("#selectedMidi").textContent=`MIDI ${pending?.value ?? level.cc ?? "—"}`;
+  $("#confirmation").textContent=pending ? "ЗАДАНО · ЖДЁМ ОТВЕТ" : !state.fresh ? "НЕТ СВЕЖИХ ДАННЫХ" : level.db == null ? "НЕТ ДАННЫХ" : state.mode === "demo" ? "DEMO · ИМИТАЦИЯ" : "ПРОЧИТАНО ИЗ МИКШЕРА";
+  $("#lcdState").textContent=state.mode==="demo" ? "DEMO" : state.fresh ? "LIVE STATE" : "OFFLINE";
+  const range=$("#masterRange");
+  range.disabled=!canCommand(true);
+  range.setAttribute("aria-label",`Уровень ${level.name}`);
+  range.setAttribute("aria-valuetext",`${pending ? estimatedDb(value) : dbText(level.db)} dB, ${pending ? "команда ожидает подтверждения" : !state.fresh ? "нет свежих данных" : level.db == null ? "нет данных" : state.mode === "demo" ? "имитация" : "прочитано"}`);
+  if (document.activeElement!==range || !pending) range.value=value;
+  document.querySelectorAll(".ring-segment").forEach(segment=>{
+    segment.setAttribute("fill", Number(segment.dataset.step) <= value/127*36 ? "#75df9e" : "#495b52");
+  });
+  $("#encoderPointer").setAttribute("transform", `rotate(${-135+value/127*270} 1270 955)`);
+  $("#usbValue").textContent=dbText(state.levels.usb.db)+(state.levels.usb.db!=null && state.levels.usb.db>=-70 ? " dB" : "");
+  document.querySelectorAll(".bus,.art-bus").forEach(button=>button.classList.toggle("selected",button.dataset.bus===selected));
+}
+function render(newState) {
+  if(state && state.mode!==newState.mode){for(const timer of queued.values())clearTimeout(timer);queued.clear();edits.clear();}
+  state=newState;
+  // Only an actual newly received dump clears pending level requests.
+  for (const [key,pending] of edits) {
+    const [target,parameter="level"]=key.split('/');
+    const actual=parameter==="level" ? newState.levels[target]?.cc ?? newState.parameters?.[target]?.level?.midi : newState.parameters?.[target]?.[parameter]?.midi;
+    if(newState.last_sync!==pending.sync && actual===pending.value)edits.delete(key);
+  }
+  const demo=state.mode==="demo";
+  $("#demoNotice").classList.toggle("hidden",!demo);
+  $("#feedbackNote").textContent=demo ? "DEMO: уровни и индикаторы имитируются. USB, Bluetooth и MQTT не используются." : "Показаны прочитанные значения. Поля карты протокола, ещё не проверенные на устройстве, отмечены в параметрах.";
+  $("#snapshotDescription").textContent=demo ? "Имитация слотов · 1–15" : "Внутренние слоты микшера · 1–15";
+  $("#offlineNotice").classList.toggle("hidden",state.fresh);
+  $("#modeBadge").textContent=demo ? "ДЕМОРЕЖИМ" : "FLOW 8 · USB + BLE";
+  $("#modeBadge").classList.toggle("demo",demo);
+  for(const [id,key] of [["usbStatus","usb"],["bleStatus","ble"],["mqttStatus","mqtt"]]) {
+    $("#"+id).classList.toggle("online",!demo && state.connection[key]);
+    $("#"+id).classList.toggle("demo",demo);
+    $("#"+id).title=demo ? "Имитация: физическое подключение не используется" : state.connection[key] ? "Подключено" : "Не подключено";
+  }
+  document.querySelectorAll(".snapshot-button, #allMute").forEach(b=>b.disabled=!canCommand());
+  document.querySelectorAll("#channelActions button").forEach(b=>b.disabled=!canCommand());
+  for(const button of document.querySelectorAll('.snapshot-button')){
+    const slot=Number(button.dataset.slot),name=state.snapshot_names?.[slot-1];
+    button.title=`Загрузить внутренний снапшот ${slot}${name ? ": "+name : ""}`;
+  }
+  if($("#channelDialog").open)updateParameterControls();
+  const last=state.commands[0];
+  const lastSnapshot=state.commands.find(command=>command.op==="snapshot");
+  document.querySelectorAll(".snapshot-button").forEach(button=>button.classList.toggle("requested",Number(button.dataset.slot)===lastSnapshot?.slot));
+  const prefix=demo ? "DEMO-запрос" : "Последняя команда";
+  $("#lastCommand").textContent = !last ? (demo ? "DEMO: запросов ещё нет. Микшер не управляется." : "Команд в этой сессии ещё нет. Текущий слот не считывается.") : last.op==="snapshot" ? `${prefix}: загрузить снапшот ${last.slot}. ${demo ? "Результат имитируется." : "Текущий слот не считывается."}` : `${prefix}: ${commandLabel(last)}. ${demo ? "Микшер не управляется." : "Уровни подтверждаются отдельным дампом."}`;
+  document.querySelectorAll(".art-bus").forEach(group=>group.classList.toggle("selected",group.dataset.bus===selected));
+  $("#artAppLed").setAttribute("fill", demo ? "#c8a665" : state.connection.ble ? "#6ddce4" : "#617579");
+  renderLevels();
+  renderMeter();
+  renderAge();
+}
+function commandLabel(command) {
+  const target=state?.levels[command.target]?.name || command.target?.toUpperCase() || "";
+  if(command.op==="parameter")return `${target}: ${state.catalog?.[command.target]?.[command.parameter]?.label || command.parameter} → ${command.value}`;
+  return ({level:`${target} → MIDI ${command.value}`,mute:`${target}: Mute ${command.value ? "вкл." : "выкл."}`,solo:`${target}: Solo ${command.value ? "вкл." : "выкл."}`,phantom:`${target}: +48 V ${command.value ? "вкл." : "выкл."}`,all_mute:"заглушить все входы",clear_solo:"снять Solo со всех входов",sync:"прочитать состояние",tap:"TAP tempo",fx_mute:`FX Mute ${command.value ? "вкл." : "выкл."}`})[command.op] || command.op;
+}
+function renderAge() {
+  if(!state?.last_sync) return;
+  const seconds=Math.max(0,Math.floor(Date.now()/1000-state.last_sync));
+  $("#syncAge").textContent=state.mode==="demo" ? "Имитация состояния" : `Состояние: ${seconds} с назад`;
+}
+setInterval(renderAge,1000);
+function parameterText(item,entry){
+  if(!entry)return "Нет данных";
+  if(item.kind==="switch")return entry.value ? "ВКЛ" : "ВЫКЛ";
+  if((item.controller===7 || item.controller>=14) && entry.midi===0)return "OFF";
+  return `${typeof entry.value==='number' ? entry.value.toFixed(item.unit==='Hz' ? 0 : 2).replace('.',',') : entry.value}${item.unit ? " "+item.unit : ""}`;
+}
+function makeParameterControls(target){
+  const root=$("#advancedControls");root.replaceChildren();$("#channelActions").replaceChildren();
+  const items=state?.catalog?.[target] || {};
+  const groups=new Map();
+  for(const [parameter,item] of Object.entries(items)){
+    if(!groups.has(item.group)){
+      const group=document.createElement('section');group.className='parameter-group';
+      const title=document.createElement('h3');title.textContent=item.group;group.append(title);root.append(group);groups.set(item.group,group);
+    }
+    const row=document.createElement('div');row.className='parameter-row';row.dataset.parameter=parameter;
+    const label=document.createElement('label');label.textContent=item.label;row.append(label);
+    const output=document.createElement('output');
+    if(item.kind==='switch'){
+      const actions=document.createElement('div');actions.className='switch-actions';
+      for(const value of [true,false]){
+        const button=document.createElement('button');button.dataset.value=String(value);
+        button.textContent=parameter==='mute' ? value ? 'Заглушить' : 'Включить звук' : value ? 'Включить' : 'Выключить';
+        button.addEventListener('click',async()=>{output.textContent='ЗАДАНО · ждём чтение';await send({op:'parameter',target,parameter,value});});
+        actions.append(button);
+      }
+      row.append(actions);
+    }else{
+      let input;
+      if(item.kind==='select'){
+        input=document.createElement('select');
+        for(let value=item.min;value<=item.max;value++){
+          const option=document.createElement('option');option.value=value;option.textContent=`Preset ${value}`;input.append(option);
+        }
+      }else{
+        input=document.createElement('input');input.type='range';input.min=item.min;input.max=item.max;input.step=1;
+      }
+      const id=`control-${target}-${parameter}`;input.id=id;label.htmlFor=id;
+      input.setAttribute('aria-label',item.label);
+      input.addEventListener('input',()=>{output.textContent=`ЗАДАНО · MIDI ${input.value}`;});
+      input.addEventListener('change',async()=>{await send({op:'parameter',target,parameter,value:Number(input.value)},true);});
+      row.append(input);
+    }
+    row.append(output);groups.get(item.group).append(row);
+  }
+}
+function updateParameterControls(){
+  const target=activeChannel;
+  for(const row of document.querySelectorAll('#advancedControls .parameter-row')){
+    const parameter=row.dataset.parameter,item=state.catalog?.[target]?.[parameter];if(!item)continue;
+    const entry=state.parameters?.[target]?.[parameter],output=row.querySelector('output');
+    output.textContent=!state.fresh ? 'Нет свежих данных' : parameterText(item,entry);
+    output.classList.toggle('unknown',!entry || !state.fresh);
+    output.title=entry?.confidence==='research' ? 'Прочитано по исследовательской карте. Проверка соответствия на устройстве ещё не завершена.' : state.mode==='demo' ? 'Имитация' : 'Прочитано из микшера';
+    for(const control of row.querySelectorAll('input,select,button')){
+      control.disabled=!canCommand(true) || (parameter==='phantom' && !entry);
+      if(control.tagName==='BUTTON')control.classList.toggle('selected',Boolean(entry && entry.value=== (control.dataset.value==='true')));
+      else if(document.activeElement!==control)control.value=entry?.midi ?? item.min;
+    }
+  }
+  $('#parameterNote').textContent=state.mode==='demo' ? 'DEMO: все значения и команды имитируются. Микшер не управляется.' : 'Прочитанные значения. Неизвестные поля показаны как «Нет данных»; исследовательские карты ещё требуют аппаратной проверки.';
+}
+function selectParameterTarget(target){
+  activeChannel=target;$('#parameterTarget').value=target;
+  $('#dialogTitle').textContent=state?.levels[target]?.name || target.toUpperCase();
+  makeParameterControls(target);updateParameterControls();
+  $('#phantomNote').classList.toggle('hidden',!['ch1','ch2'].includes(target));renderLevels();
+}
+function showChannel(key){
+  const selector=$('#parameterTarget');selector.replaceChildren();
+  for(const target of Object.keys(state?.catalog || {})){
+    const option=document.createElement('option');option.value=target;option.textContent=state.levels[target]?.name || target.toUpperCase();selector.append(option);
+  }
+  selectParameterTarget(key);$('#channelDialog').showModal();
+}
+$('#parameterTarget').addEventListener('change',event=>selectParameterTarget(event.target.value));
+$('#outputMenu').addEventListener('click',()=>showChannel(selected==='usb' ? 'main' : selected));
+$('#layerSelect').addEventListener('change',event=>{layer=event.target.value;renderLevels();});
+for(const button of document.querySelectorAll('[data-fx]'))button.addEventListener('click',()=>{selected=button.dataset.fx;layer=selected;$('#layerSelect').value=layer;renderLevels();showChannel(selected);});
+$('#tap').addEventListener('click',()=>send({op:'tap'},true));
+for(const id of ['metersMenu','meterHit'])$('#'+id).addEventListener('click',()=>{renderMeter();$('#meterDialog').showModal();});
+document.querySelectorAll(".bus").forEach(button=>button.addEventListener("click",()=>{selected=button.dataset.bus;renderLevels();}));
+$("#usbButton").addEventListener("click",()=>{selected="usb";renderLevels();});
+$("#allMute").addEventListener("click",()=>send({op:"all_mute"}));
+$("#sync").addEventListener("click",()=>send({op:"sync"}));
+$("#channelMenu").addEventListener("click",()=>showChannel(activeChannel));
+$("#snapshotsJump").addEventListener("click",()=>$("#snapshotPanel").scrollIntoView({behavior:"smooth",block:"center"}));
+$("#channelDialog").addEventListener("click",event=>{if(event.target===$("#channelDialog")) $("#channelDialog").close();});
+
+async function connect() {
+  try {
+    const response=await fetch("api/state",{cache:"no-store"});
+    if(!response.ok) throw new Error("Сервер недоступен");
+    const initialState=await response.json();
+    serverAvailable=true;
+    render(initialState);
+    const url=new URL("api/ws",location.href);url.protocol=location.protocol==="https:" ? "wss:" : "ws:";
+    socket=new WebSocket(url);
+    socket.onmessage=event=>{try{render(JSON.parse(event.data));}catch(error){socket.close();}};
+    socket.onclose=()=>{markOffline();scheduleReconnect();};
+    socket.onerror=()=>socket.close();
+  } catch(error) {
+    markOffline();
+    $("#syncAge").textContent="Нет связи с сервером";
+    $("#offlineNotice").classList.remove("hidden");scheduleReconnect();
+  }
+}
+function markOffline(){
+  serverAvailable=false;
+  for(const timer of queued.values())clearTimeout(timer);
+  queued.clear();edits.clear();
+  if(state){state.fresh=false;state.connection={usb:false,ble:false,mqtt:false};render(state);}
+}
+function scheduleReconnect(){clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connect,2500);}
+connect();
+
+// Printed fader scale follows the physical panel's taper. Keyboard values remain
+// standard MIDI 0..127; pointer positions are translated through the same taper.
+function ccDb(value){return value===0 ? -144 : -70+(value-1)*80/126;}
+const taper=[[10,5.6],[0,27.8],[-10,50],[-30,72.2],[-70,94]];
+function dbPosition(db){
+  if(db===null || db<=-70)return 94;
+  if(db>=10)return 5.6;
+  for(let i=1;i<taper.length;i++){
+    const [high,a]=taper[i-1], [low,b]=taper[i];
+    if(db>=low)return a+(high-db)/(high-low)*(b-a);
+  }
+  return 94;
+}
+function positionCc(percent){
+  if(percent>=94)return 0;
+  if(percent<=5.6)return 127;
+  for(let i=1;i<taper.length;i++){
+    const [high,a]=taper[i-1], [low,b]=taper[i];
+    if(percent<=b){const db=high-(percent-a)/(b-a)*(high-low);return Math.max(1,Math.min(127,1+Math.round((db+70)*126/80)));}
+  }
+  return 0;
+}
+for(const input of document.querySelectorAll(".fader-assembly input")){
+  let dragging=false;
+  const update=event=>{
+    const box=input.getBoundingClientRect();
+    input.value=positionCc((event.clientY-box.top)/box.height*100);
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+  };
+  input.addEventListener("pointerdown",event=>{
+    if(input.disabled)return;
+    event.preventDefault();input.focus();dragging=true;
+    input.setPointerCapture(event.pointerId);update(event);
+  });
+  input.addEventListener("pointermove",event=>{if(dragging && !input.disabled)update(event);});
+  input.addEventListener("pointerup",event=>{
+    if(!dragging)return;
+    dragging=false;
+    if(input.disabled)return;
+    update(event);
+    input.dispatchEvent(new Event("change",{bubbles:true}));
+  });
+  input.addEventListener("pointercancel",()=>{
+    if(!dragging)return;
+    dragging=false;
+    input.dispatchEvent(new Event("change",{bubbles:true}));
+  });
+}
+function renderMeter(){
+  const demo=state?.mode==='demo',meters=state?.meters;
+  const usable=Boolean(meters?.fresh && meters.calibrated && state?.fresh);
+  const thresholds=[0,-3,-6,-12,-18,-30,-54,-70];
+  for(let i=0;i<8;i++)for(const side of ['L','R']){
+    const db=side==='L' ? meters?.left_db : meters?.right_db;
+    const clip=side==='L' ? meters?.clip_left : meters?.clip_right;
+    const active=demo ? i >= (side==='L' ? 3 : 2) : usable && (i===0 ? clip===true : db!=null && db>=thresholds[i]);
+    const color=i<2 ? '#e09e6f' : i<4 ? '#e6cf8f' : '#77d8a1';
+    $(`#meter-${i}-${side}`).setAttribute('fill',active ? color : '#333e40');
+  }
+  const solos=['ch1','ch2','ch3','ch4','ch5','ch6','usb'].map(target=>state?.parameters?.[target]?.solo?.value);
+  const solo=state?.fresh && solos.every(value=>typeof value==='boolean') ? solos.some(Boolean) : null;
+  $('#soloLed').setAttribute('fill',demo ? '#d5a15f' : solo===true ? '#d5a15f' : '#465052');
+  const flags=[];
+  for(let i=1;i<=2;i++){
+    const value=state?.fresh ? state?.parameters?.['ch'+i]?.phantom?.value : null;
+    $('#phantomLed'+i)?.setAttribute('fill',value===true ? '#e0a56f' : '#333e40');
+    flags.push(`+48 V CH${i}: ${value==null ? 'нет данных' : value ? 'вкл.' : 'выкл.'}`);
+  }
+  $('#meterFlags').textContent=`SOLO: ${solo==null ? 'нет данных' : solo ? 'вкл.' : 'выкл.'}. `+flags.join(' · ');
+  const status=demo ? 'DEMO · индикаторы имитируются' : usable ? 'Сигнальные индикаторы LIVE' : meters?.fresh ? 'Поток индикаторов получен · шкала не проверена' : 'Индикаторы: нет свежих данных';
+  $('#meterStatus').textContent=status;
+  $('#meterDetails').textContent=status+(usable ? ` · L ${meters.left_db} dB · R ${meters.right_db} dB` : '');
+}
+</script></body>
+</html>

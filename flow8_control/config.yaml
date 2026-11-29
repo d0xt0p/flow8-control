@@ -1,0 +1,61 @@
+name: FLOW 8 Control
+version: "0.9.0-beta.1"
+slug: flow8_control
+url: https://github.com/d0xt0p/flow8-control
+description: "FLOW 8 USB MIDI control, BLE state feedback and a mixer-shaped panel"
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: manual
+init: false
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:mixer
+panel_title: FLOW 8
+host_dbus: true
+devices:
+  # Supervisor grants device-cgroup access to concrete character devices;
+  # the /dev/snd directory itself does not grant raw-MIDI access.
+  - /dev/snd/midiC0D0
+  - /dev/snd/midiC1D0
+  - /dev/snd/midiC2D0
+  - /dev/snd/midiC3D0
+  - /dev/snd/midiC4D0
+  - /dev/snd/midiC5D0
+  - /dev/snd/midiC6D0
+  - /dev/snd/midiC7D0
+services:
+  - mqtt:want
+options:
+  midi_device: auto
+  bluetooth_address: ""
+  poll_interval: 15
+  state_timeout: 40
+  mqtt_enabled: true
+  demo_mode: false
+  diagnostics_enabled: false
+  meter_context: ""
+  mqtt_host: ""
+  mqtt_port: 1883
+  mqtt_username: ""
+  mqtt_password: ""
+  mqtt_tls: false
+  mqtt_discovery_prefix: homeassistant
+schema:
+  midi_device: str
+  midi_access: device(subsystem=sound)?
+  bluetooth_address: str
+  poll_interval: int(5,300)
+  state_timeout: int(10,600)
+  mqtt_enabled: bool
+  demo_mode: bool
+  diagnostics_enabled: bool
+  meter_context: str
+  mqtt_host: str
+  mqtt_port: port
+  mqtt_username: str
+  mqtt_password: password
+  mqtt_tls: bool
+  mqtt_discovery_prefix: str
+

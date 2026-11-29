@@ -1,0 +1,55 @@
+name: Checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python: ['3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python tools/check_core.py
+      - run: python -m pytest tests -q
+      - run: python tools/build_preview.py
+      - run: node --check flow8_control/web/app.js
+      - run: python tools/package.py
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: python tools/build_preview.py
+      - run: |
+          python tools/serve_demo_test.py > /tmp/flow8-demo.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:4189/health && break
+            sleep 1
+          done
+          FLOW8_TEST_URL=http://127.0.0.1:4189/api/hassio_ingress/flow8-test/ node tools/browser_smoke.cjs
+  container:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t flow8-control:test flow8_control
+      - run: |
+          docker run -d --name flow8-test -p 127.0.0.1:8099:8099 flow8-control:test python -m backend.app --demo --host 0.0.0.0
+          trap 'docker logs flow8-test; docker rm -f flow8-test' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8099/health > /tmp/flow8-health.json; then break; fi
+            sleep 1
+          done
+          python3 -c 'import json; d=json.load(open("/tmp/flow8-health.json")); assert d["mode"] == "demo" and d["version"] == "0.9.0-beta.1"'
