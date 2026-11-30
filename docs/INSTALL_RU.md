@@ -1,6 +1,6 @@
 # Установка FLOW 8 Control
 
-Совместимость: только Behringer FLOW 8, HA OS amd64/aarch64 с USB MIDI и Bluetooth. Это кандидат первого релиза; ограничения перечислены в README и VALIDATION.md.
+Совместимость: только Behringer FLOW 8, HA OS amd64/aarch64 с USB MIDI и Bluetooth. Ограничения первого релиза: ограничения перечислены в README и VALIDATION.md.
 
 ## Магазин HA OS
 

@@ -1,7 +1,7 @@
 name: FLOW 8 Control
-version: "1.0.0-rc.1"
+version: "1.0.0"
 slug: flow8_control
-stage: experimental
+stage: stable
 url: https://github.com/d0xt0p/flow8-control
 description: "FLOW 8 USB MIDI control, BLE state feedback and a mixer-shaped panel"
 arch:

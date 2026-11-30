@@ -2,7 +2,7 @@
 
 Independent Home Assistant OS app for **Behringer FLOW 8 only**. USB MIDI sends commands; Bluetooth requests state dumps received over USB. A mixer-shaped Ingress panel and native MQTT Discovery entities share the same validated command path.
 
-**1.0.0-rc.1 — first release candidate under validation. Extended parameter feedback remains experimental.**
+**1.0.0 — first release. Extended processing feedback remains experimental; see the limits below.**
 
 ## Features
 
@@ -31,7 +31,7 @@ Ten level fields have been read on real hardware. USB level writes via HTTP and 
 
 **VU L/R, CLIP and peak hold are not calibrated or implemented as real signal measurements.** The meter panel shows read Solo/+48 V flags; audio bars stay dark in hardware mode until calibrated telemetry is available. Fader position is never used as a signal meter. MON2 processing feedback is unknown because the research offsets overlap; its documented MIDI writes remain available. Channel renaming and complete routing are not implemented. XLR presence is unverified. Port drawings show only protocol insertion flags, never inferred device names. Snapshot editing saves the current mixer state; it does not edit parameters inside an unloaded scene.
 
-See [validation](docs/VALIDATION.md) and [acceptance checklist](docs/ACCEPTANCE_RU.md). The release candidate does not claim every control has been validated on every firmware. See [BLE protocol support](docs/PROTOCOL_SUPPORT.md).
+See [validation](docs/VALIDATION.md) and [acceptance checklist](docs/ACCEPTANCE_RU.md). This release does not claim every control has been validated on every firmware. See [BLE protocol support](docs/PROTOCOL_SUPPORT.md).
 
 ## Install
 

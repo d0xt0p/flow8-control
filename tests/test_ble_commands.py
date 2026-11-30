@@ -1,5 +1,6 @@
 import asyncio
 from functools import wraps
+from types import SimpleNamespace
 
 import pytest
 
@@ -124,3 +125,31 @@ async def test_demo_ble_controls_are_simulated_without_constructing_hardware():
     assert state.phones["raw"] == 180
     await controller.command({"op": "snapshot_delete", "slot": 15, "confirm": True})
     assert state.snapshot_names[14] is None
+
+
+@async_test
+async def test_authenticated_but_silent_connection_reconnects_and_cleans_up(monkeypatch, tmp_path):
+    from backend.ble_protocol import encode_frames
+    from backend.protocol import AUTH
+    class SilentMixer:
+        connected = True
+        closed = False
+        def __init__(self, device, receive, lost):
+            self.receive = receive
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *_):
+            SilentMixer.closed = True
+            self.connected = False
+        async def write_packets(self, packets):
+            assert packets == [AUTH]
+            self.receive(encode_frames(0x36)[0])
+        async def write(self, kind, payload=b''):
+            pass  # Authentication succeeds; full-state requests never receive replies.
+    monkeypatch.setattr('backend.bluez.BluezConnection', SilentMixer)
+    state = State(timeout=.02)
+    hardware = Hardware(state, {'poll_interval': .01}, tmp_path)
+    with pytest.raises(OSError, match='response expired'):
+        await asyncio.wait_for(hardware.session(SimpleNamespace(address='00:11:22:33:44:55')), 1)
+    assert SilentMixer.closed and hardware.ble is None
+    assert not state.connection['ble'] and not state.ble_fresh

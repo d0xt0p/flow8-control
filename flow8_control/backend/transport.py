@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import time
 from .feedback import parse_meter_packet
 from pathlib import Path
 
@@ -229,6 +230,7 @@ class Hardware:
         authenticated = asyncio.Event()
         disconnected = asyncio.Event()
         reader = BleFrames()
+        started = time.monotonic()
         def lost():
             disconnected.set()
             self.state.connected("ble", False)
@@ -277,6 +279,9 @@ class Hardware:
                     await connection.write_packets([context])
                 LOG.info("BLE session authenticated; waiting for mixer state")
                 while connection.connected and not self.stop.is_set() and not disconnected.is_set():
+                    if (time.monotonic() - started > self.state.timeout and not self.state.ble_fresh
+                            and self.state.ble_status["state"] != "limited"):
+                        raise OSError("FLOW 8 BLE state response expired; reconnecting")
                     self.refresh.clear()
                     await connection.write(0x4B)
                     await connection.write(0x37)

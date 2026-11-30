@@ -1,4 +1,4 @@
-# 1.0.0-rc.1 — 2026-11-30
+# 1.0.0 — 2026-11-30
 
 - Added real BLE PHONES control with matching acknowledgement and full-state readback, also exposed through MQTT.
 - Added physical insertion flags for line inputs 5–8, independent of channel visibility/audio; 5L physically verified. XLR and device recognition are not claimed.
