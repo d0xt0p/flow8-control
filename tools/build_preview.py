@@ -26,7 +26,13 @@ function demoSet(target,parameter,value){
 window.fetch = async (url, options={}) => {
   if (String(url).includes('api/command')) {
     const command = JSON.parse(options.body);
-    if(command.op==='parameter')demoSet(command.target,command.parameter,command.value);
+    if(command.op==='parameter'){
+      if(command.parameter==='phantom')demoSet(command.target,'mute',true);
+      demoSet(command.target,command.parameter,command.value);
+    }
+    if(command.op==='phones')demoState.phones={raw:command.value,db:phonesDb(command.value),at:Date.now()/1000,fresh:true};
+    if(command.op==='snapshot_save' || command.op==='snapshot_rename')demoState.snapshot_names[command.slot-1]=command.name || demoState.snapshot_names[command.slot-1] || `Snapshot ${command.slot}`;
+    if(command.op==='snapshot_delete')demoState.snapshot_names[command.slot-1]=null;
     if(command.op==='fx_mute')demoState.mute_groups.fx_requested=command.value;
     if(command.op==='input_mute_group'){
       const targets=['ch1','ch2','ch3','ch4','ch5','ch6','usb'];
@@ -44,6 +50,7 @@ window.fetch = async (url, options={}) => {
       level.db = command.value === 0 ? -144 : Math.round((-70+(command.value-1)*80/126)*100)/100;
     }
     if (command.op === 'snapshot') {
+      demoState.last_loaded_slot=command.slot;
       delete demoState._muteRestore;demoState.mute_groups.inputs_restore_available=false;
       let i=0;
       for(const [key,level] of Object.entries(demoState.levels)) {
@@ -56,14 +63,15 @@ window.fetch = async (url, options={}) => {
     demoState.commands=demoState.commands.slice(0,12);
     demoState.last_sync=Math.max(Date.now()/1000,demoState.last_sync+.001);
     demoState.revision++;
-    return {ok:true,json:async()=>({accepted:true})};
+    return {ok:true,json:async()=>({accepted:true,simulated:true,confirmed:false})};
   }
   return {ok:true,json:async()=>structuredClone(demoState)};
 };
 window.WebSocket = class {
   constructor() {
+    this.revision=-1;
     this.timer=setInterval(()=>{
-      if(this.onmessage) this.onmessage({data:JSON.stringify(demoState)});
+      if(this.onmessage && this.revision!==demoState.revision){this.onmessage({data:JSON.stringify(demoState)});this.revision=demoState.revision;}
     },250);
   }
   close() { clearInterval(this.timer); if(this.onclose) this.onclose(); }

@@ -2,7 +2,7 @@
 
 Independent Home Assistant OS app for **Behringer FLOW 8 only**. USB MIDI sends commands; Bluetooth requests state dumps received over USB. A mixer-shaped Ingress panel and native MQTT Discovery entities share the same validated command path.
 
-**0.9.0-beta.2 — community beta. Extended parameter feedback is experimental.**
+**1.0.0-rc.1 — first release candidate under validation. Extended parameter feedback remains experimental.**
 
 ## Features
 
@@ -10,15 +10,18 @@ Independent Home Assistant OS app for **Behringer FLOW 8 only**. USB MIDI sends 
 - Input Mute, Solo, pan, gain, low cut, compressor, four-band EQ and bus sends where supported by FLOW 8.
 - Separate CH1/CH2 phantom-power controls. Power changes first request Mute, require a new Mute acknowledgement, then change power and wait for feedback. The channel stays muted.
 - MAIN/MON processing, nine-band EQ, FX returns, presets, effect parameters and TAP.
-- Recall slots 1–15 and read stored snapshot names. The last requested slot is history, not a confirmed active snapshot. No snapshot overwrite, reset or firmware operations.
-- MQTT Discovery: 309 entities grouped into channel/bus/snapshot child devices including existing level IDs, advanced controls, physical-value sensors and connection diagnostics. HA automations use these entities without opening the web panel.
+- Recall slots 1–15; long press opens save-current-state, rename and clear. Overwrite/clear require confirmation in the panel. Last-loaded slot is history, not proof that current settings still match it. No reset or firmware operations.
+- PHONES uses BLE with matching acknowledgement and a fresh full-state readback. Four line-input ports display insertion flags independently of audio or channel visibility; 5L was verified by unplug/replug. No device/model recognition or XLR detection is claimed.
+- MQTT Discovery: 360 entities grouped into channel/bus/snapshot child devices including existing level IDs, advanced controls, physical-value sensors and connection diagnostics. HA automations use these entities without opening the web panel.
 - Cache-first BLE reconnect, raw-MIDI reconnect, feedback expiry, queued-command expiry, MQTT birth/reconnect republishing and explicit DEMO mode.
 
-## Beta 2 fixes
+## Panel interaction
 
-Both USB identities observed on FLOW 8 are accepted, preventing a false MIDI-not-found state after re-enumeration. Configuration options have Russian and English names/help. The sidebar uses a supported icon. CH1/CH2 have visible, separate Mute and phantom buttons above the mixer. PHONES opens an honest unsupported-feature explanation.
+Short press selects a channel or fader layer. Hold, right-click or Shift+Enter opens its parameters. Snapshot short press recalls; hold opens the editor without recall. PHONES opens its actual level control. The meter area opens details. Duplicate toolbars and the layer dropdown are removed.
 
-The chassis MUTE button uses short press for FX Mute and long press for input-group Mute. Short FX presses alternate ON/OFF requests; a separate OFF action is available. FX Mute feedback is unmapped, so the UI labels requests explicitly. Long press stores the current seven input Mute states, mutes inputs, then restores those previous states on the next long press. FX is controlled separately. A snapshot or service restart clears this session-only restore context. Individual Mute or phantom commands take precedence over group restore.
+The chassis MUTE button uses short press for FX Mute and long press for input-group Mute. Amber means the last FX ON request (FX state is not read); red means all seven input Mutes are read ON. A second long press restores the saved input Mute states. FX remains separate. A snapshot or service restart clears this session-only restore context. Individual Mute or phantom commands take precedence over group restore.
+
+BLE transactions are serialized, bounded and matched against replies. A timeout means an unknown result, not permission to retry destructive writes automatically. Reconnection uses the selected BlueZ peripheral, bounded service discovery and explicit pairing guidance after repeated failure. Close FLOW Mix while the HA app controls the mixer.
 
 MQTT entities retain their unique IDs and discovery topics, but channel/bus/snapshot entities move to native HA child devices. Check automations that target a device rather than an entity after migration. Child devices require HA support (verified against Core 2026.11.3).
 
@@ -26,9 +29,9 @@ MQTT entities retain their unique IDs and discovery topics, but channel/bus/snap
 
 Ten level fields have been read on real hardware. USB level writes via HTTP and native HA MQTT entity were confirmed and restored on hardware. Extended fields use attributed protocol research and still need per-control hardware validation. Invalid or unmapped values remain unknown.
 
-**VU L/R, CLIP and peak hold are not calibrated or implemented as real signal measurements.** The meter panel shows read Solo/+48 V flags; audio bars stay dark in hardware mode until calibrated telemetry is available. Fader position is never used as a signal meter. MON2 processing feedback is unknown because the research offsets overlap; its documented MIDI writes remain available. Phones control, channel renaming, complete routing and snapshot saving are not implemented.
+**VU L/R, CLIP and peak hold are not calibrated or implemented as real signal measurements.** The meter panel shows read Solo/+48 V flags; audio bars stay dark in hardware mode until calibrated telemetry is available. Fader position is never used as a signal meter. MON2 processing feedback is unknown because the research offsets overlap; its documented MIDI writes remain available. Channel renaming and complete routing are not implemented. XLR presence is unverified. Port drawings show only protocol insertion flags, never inferred device names. Snapshot editing saves the current mixer state; it does not edit parameters inside an unloaded scene.
 
-See [validation](docs/VALIDATION.md) and [acceptance checklist](docs/ACCEPTANCE_RU.md). A beta is not a claim that every control has been validated on every firmware.
+See [validation](docs/VALIDATION.md) and [acceptance checklist](docs/ACCEPTANCE_RU.md). The release candidate does not claim every control has been validated on every firmware. See [BLE protocol support](docs/PROTOCOL_SUPPORT.md).
 
 ## Install
 

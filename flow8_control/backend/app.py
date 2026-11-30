@@ -14,6 +14,8 @@ from . import __version__
 
 LOG = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parent.parent
+STATE_KEY = web.AppKey("state", State)
+CONTROLLER_KEY = web.AppKey("controller", Controller)
 
 def options_from(path):
     result = {"midi_device": "auto", "bluetooth_address": "", "poll_interval": 15,
@@ -74,7 +76,7 @@ def make_app(demo=False, options=None, data_dir=".data"):
         hardware = Hardware(state, options, data_dir)
     controller = Controller(state, hardware)
     app = web.Application(middlewares=[errors], client_max_size=4096)
-    app["state"], app["controller"] = state, controller
+    app[STATE_KEY], app[CONTROLLER_KEY] = state, controller
 
     async def index(request):
         return web.FileResponse(ROOT / "web" / "index.html", headers={"Cache-Control": "no-cache"})
@@ -89,12 +91,20 @@ def make_app(demo=False, options=None, data_dir=".data"):
         await ws.prepare(request)
         async def push():
             previous = None
+            previous_meter = None
             while not ws.closed:
                 view = state.view()
-                signature = (view["revision"], view["fresh"], view["meters"]["fresh"])
+                signature = (view["control_revision"], view["fresh"], view["ble_fresh"])
+                meter_signature = (view["meters"]["at"], view["meters"]["fresh"])
                 if signature != previous:
+                    if previous is not None:
+                        view.pop("catalog")  # Immutable bootstrap data is sent once per socket.
                     await ws.send_json(view)
                     previous = signature
+                    previous_meter = meter_signature
+                elif meter_signature != previous_meter:
+                    await ws.send_json({"type": "meters", "meters": view["meters"], "revision": view["revision"]})
+                    previous_meter = meter_signature
                 await asyncio.sleep(0.25)
         task = asyncio.create_task(push())
         try:

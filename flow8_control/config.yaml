@@ -1,5 +1,5 @@
 name: FLOW 8 Control
-version: "0.9.0-beta.2"
+version: "1.0.0-rc.1"
 slug: flow8_control
 stage: experimental
 url: https://github.com/d0xt0p/flow8-control

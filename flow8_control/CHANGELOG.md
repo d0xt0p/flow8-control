@@ -1,3 +1,14 @@
+# 1.0.0-rc.1 — 2026-11-30
+
+- Added real BLE PHONES control with matching acknowledgement and full-state readback, also exposed through MQTT.
+- Added physical insertion flags for line inputs 5–8, independent of channel visibility/audio; 5L physically verified. XLR and device recognition are not claimed.
+- Added snapshot save-current-state, rename and clear in the long-press editor; destructive panel actions require confirmation. Kept all 15 short-press recall buttons.
+- Moved channel/bus/FX parameters to long press, right click and Shift+Enter. Removed duplicate mic/MUTE/navigation toolbars, layer dropdown and meter-status row. Restored distinct FX-request and confirmed ALL-Mute colours.
+- Added bounded BlueZ service discovery, session-owned cleanup, strict fragmented messages and explicit reconnection/pairing diagnostics.
+- Kept established MQTT entity IDs; added PHONES, port and snapshot-edit entities. Snapshot write buttons are disabled by default.
+- WebSocket bootstrap sends the catalogue once; later meter frames contain only telemetry. Coalesced slider requests and separated rendering from meter traffic.
+- Expanded regression coverage for wire validation, readback, timeouts, lifecycle, MQTT and Ingress/browser interactions. VU/CLIP calibration and MON2 processing feedback remain incomplete.
+
 # 0.9.0-beta.2 — 2026-11-29
 
 - Accept both observed FLOW 8 USB product IDs 050c and 050d; keep rejecting unrelated/ambiguous MIDI devices.

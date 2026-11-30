@@ -23,11 +23,6 @@
     </div>
     <div id="demoNotice" class="notice hidden">ДЕМОРЕЖИМ · Фейдеры и кнопки меняют только имитацию. Реальная громкость и настройки микшера не меняются.</div>
     <div id="offlineNotice" class="notice warning hidden">Нет свежих данных. Положение регуляторов — последнее известное; команды уровня временно недоступны.</div>
-    <section class="quick-controls" aria-label="Быстрое управление микрофонами">
-      <div><strong>CH1 · MIC 1</strong><button id="quickMute1" disabled>Mute CH1</button><button id="quickPhantom1" disabled>+48 V CH1</button></div>
-      <div><strong>CH2 · MIC 2</strong><button id="quickMute2" disabled>Mute CH2</button><button id="quickPhantom2" disabled>+48 V CH2</button></div>
-      <p>Mute и питание — отдельно. После изменения +48 V канал остаётся заглушённым.</p>
-    </section>
     <div id="commandStatus" class="command-status" role="status" aria-live="polite"></div>
 
     <section class="mixer-shell" aria-label="Панель FLOW 8, вид сверху">
@@ -57,6 +52,7 @@
   </g>
   <g id="maleShape"><circle r="74" fill="#15191a" stroke="#575c5d" stroke-width="3"/><circle r="60" fill="#101516" stroke="#060a0b" stroke-width="6"/><circle cx="-27" cy="-2" r="6" fill="url(#gold)"/><circle cx="27" cy="-2" r="6" fill="url(#gold)"/><circle cy="25" r="6" fill="url(#gold)"/></g>
   <g id="trsShape"><circle r="43" fill="url(#gold)" stroke="#b8b9af" stroke-width="2"/><path d="M-21-37H21L42 0L21 37H-21L-42 0Z" fill="none" stroke="#fbf8e7" stroke-width="3"/><circle r="29" fill="#262722" stroke="#eee7cb" stroke-width="5"/><circle r="22" fill="#040909" stroke="#8a8068" stroke-width="3"/></g>
+  <g id="plugShape"><circle r="30" fill="url(#knob)" stroke="#9ca49f" stroke-width="3"/><ellipse cy="9" rx="25" ry="19" fill="#202729" stroke="#111719" stroke-width="3"/><path d="M0 12L17 39Q26 54 26 71" fill="none" stroke="#161c1e" stroke-width="18" stroke-linecap="round"/><path d="M-14 7L4 33" stroke="#79827f" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/></g>
 </defs>
 <rect x="0" y="3" width="1500" height="1126" rx="13" fill="#292d2e"/>
 <rect x="7" y="8" width="31" height="1112" rx="6" fill="#1f2425"/>
@@ -282,7 +278,7 @@
 <path d="M644 999.2h7M702 999.2h7" stroke="#687175" stroke-width="2"/>
 <path d="M644 1019.0h24M702 1019.0h24" stroke="#687175" stroke-width="2"/>
 <text x="854" y="516" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >ALL (LONG)</text>
-<g><rect x="805" y="527" width="100" height="72" rx="15" fill="#252c2e" stroke="#707679" stroke-width="3" filter="url(#shadow)"/><rect class="button-face" x="814" y="536" width="82" height="54" rx="9" fill="#232c30" stroke="#c4c9cb" stroke-width="5"/><text x="855.0" y="571.0" font-size="22" text-anchor="middle" fill="#f1f2ec" font-weight="650" >MUTE</text></g>
+<g><rect x="805" y="527" width="100" height="72" rx="15" fill="#252c2e" stroke="#707679" stroke-width="3" filter="url(#shadow)"/><rect id="muteFace" class="button-face" x="814" y="536" width="82" height="54" rx="9" fill="#232c30" stroke="#c4c9cb" stroke-width="5"/><text x="855.0" y="571.0" font-size="22" text-anchor="middle" fill="#f1f2ec" font-weight="650" >MUTE</text></g>
 <text x="854" y="622" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >FX (SHORT)</text>
 <g><rect x="974" y="527" width="100" height="72" rx="15" fill="#252c2e" stroke="#707679" stroke-width="3" filter="url(#shadow)"/><rect class="button-face" x="983" y="536" width="82" height="54" rx="9" fill="#232c30" stroke="#c4c9cb" stroke-width="5"/><text x="1024.0" y="571.0" font-size="22" text-anchor="middle" fill="#f1f2ec" font-weight="650" >TAP</text></g>
 <text x="1024" y="622" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >FX TEMPO</text>
@@ -300,6 +296,7 @@
 <circle cx="1355" cy="563" r="39" fill="url(#knob)" stroke="#232c30" stroke-width="3" filter="url(#shadow)"/>
 <circle cx="1355" cy="563" r="36" fill="none" stroke="#737a7c" stroke-dasharray="2 3" stroke-width="2"/>
 <text x="1355" y="622" font-size="18" text-anchor="middle" fill="#353b3e" font-weight="400" >PHONES</text>
+<g id="phonesPointer" transform="rotate(-135 1355 563)"><path d="M1355 531v10" stroke="#b6d8cc" stroke-width="4" stroke-linecap="round"/></g>
 <text x="1188" y="501" font-size="30" text-anchor="middle" fill="#353b3e" font-weight="400" >ᛒ</text>
 <circle id="artAppLed" cx="1122" cy="520" r="10" fill="#617579" stroke="#b6c6c8" stroke-width="2"/>
 <circle cx="1255" cy="520" r="10" fill="#617579" stroke="#b6c6c8" stroke-width="2"/>
@@ -396,7 +393,7 @@
 </svg>
 <div id="channelStrips" class="channel-strips"></div>
 <button id="allMute" class="hardware-hit" style="--x:805;--y:527;--w:100;--h:72" aria-label="FX Mute: короткое нажатие; Mute всех входов: долгое" title="Коротко: FX Mute. Долго: заглушить входы / вернуть прежние Mute."></button>
-<button id="phonesHit" class="hardware-hit" style="--x:1300;--y:560;--w:115;--h:100" aria-label="PHONES: управление пока недоступно" title="PHONES: управление пока не реализовано"></button>
+<button id="phonesHit" class="hardware-hit" style="--x:1300;--y:520;--w:115;--h:120" aria-label="PHONES: громкость наушников" title="PHONES: громкость наушников"></button>
 <button id="tap" class="hardware-hit" style="--x:974;--y:527;--w:100;--h:72" aria-label="TAP tempo" title="TAP tempo"></button>
 <button class="hardware-hit" style="--x:805;--y:639;--w:100;--h:75" data-fx="fx1" aria-label="Выбрать FX1"></button>
 <button class="hardware-hit" style="--x:805;--y:722;--w:100;--h:75" data-fx="fx2" aria-label="Выбрать FX2"></button>
@@ -409,10 +406,9 @@
 <input id="masterRange" class="master-hit" style="--x:1131;--y:817;--w:278;--h:276" type="range" min="0" max="127" step="1" value="0" aria-label="Уровень MAIN" disabled>
 </div>
 </section>
-<div class="mute-toolbar"><button id="inputMuteToggle" disabled>ALL · заглушить входы</button><button id="fxMuteOff" disabled>FX · снять Mute</button><span id="muteStatus">Mute: ожидание состояния</span><small>Кнопка корпуса: коротко — FX, долго — входы. Возврат ALL сохраняет прежние Mute отдельных каналов; FX управляется отдельно.</small></div><div class="surface-toolbar"><div class="layer-controls"><label for="layerSelect">Слой фейдеров</label><select id="layerSelect"><option value="main">MAIN</option><option value="mon1">MON 1 · посылы</option><option value="mon2">MON 2 · посылы</option><option value="fx1">FX 1 · посылы</option><option value="fx2">FX 2 · посылы</option></select><span id="meterStatus">Индикаторы: нет данных</span></div><div><button id="snapshotsJump">▦ Снапшоты</button><button id="channelMenu">Параметры канала</button><button id="outputMenu">Шины и FX</button><button id="metersMenu">Индикаторы</button></div></div>
 
     <section id="snapshotPanel" class="snapshot-panel" aria-label="Снапшоты микшера"><div class="section-heading"><div><span class="eyebrow">ОДНО КАСАНИЕ — ДРУГОЙ РЕЖИМ</span><h2>Снапшоты</h2></div><p id="snapshotDescription">Внутренние слоты микшера · 1–15</p></div><div id="snapshotBank" class="snapshot-bank"></div><p id="lastCommand" class="last-command">Снапшот не выбран. Текущий номер не считывается.</p></section>
-    <footer class="page-footer"><span>FLOW 8 CONTROL <b>0.9.0-beta.2</b></span><span id="feedbackNote">Уровни — из микшера. Mute, Solo и +48 V — команды без подтверждения состояния.</span></footer>
+    <footer class="page-footer"><span>FLOW 8 CONTROL <b>1.0.0-rc.1</b></span><span id="feedbackNote">Уровни — из микшера. Mute, Solo и +48 V — команды без подтверждения состояния.</span></footer>
   </main>
 
   <dialog id="channelDialog"><form method="dialog"><button class="dialog-close" aria-label="Закрыть">×</button></form>
@@ -422,7 +418,8 @@
     <div id="channelActions"></div><div id="advancedControls"></div>
     <p id="phantomNote" class="dialog-note hidden">+48 V: сначала подтверждённый Mute, затем питание. Канал остаётся заглушённым. После стабилизации питания включите звук отдельно.</p>
   </dialog>
-  <dialog id="phonesDialog"><form method="dialog"><button class="dialog-close" aria-label="Закрыть PHONES">×</button></form><h2>PHONES</h2><p>Удалённая регулировка наушников в этой бете не реализована. Используйте ручку PHONES на микшере.</p><p>Неподвижная ручка на схеме не показывает фактическую громкость наушников.</p></dialog>
+  <dialog id="phonesDialog"><form method="dialog"><button class="dialog-close" aria-label="Закрыть PHONES">×</button></form><h2>PHONES</h2><label for="phonesRange">Громкость наушников</label><input id="phonesRange" type="range" min="0" max="255" step="1" value="0" disabled><output id="phonesValue" for="phonesRange">Нет данных</output><p id="phonesState" class="dialog-note"></p></dialog>
+  <dialog id="snapshotDialog"><form method="dialog"><button class="dialog-close" aria-label="Закрыть редактор снапшота">×</button></form><h2 id="snapshotTitle">Снапшот</h2><p id="snapshotState" class="dialog-note"></p><label for="snapshotName">Название</label><input id="snapshotName" type="text" maxlength="20" autocomplete="off"><div class="snapshot-actions"><button id="snapshotSave" type="button">Сохранить текущие настройки</button><button id="snapshotRename" type="button">Переименовать</button><button id="snapshotDelete" type="button" class="danger">Очистить слот</button></div><p id="snapshotEditStatus" class="dialog-note" role="status"></p></dialog>
   <dialog id="meterDialog"><form method="dialog"><button class="dialog-close" aria-label="Закрыть индикаторы">×</button></form><h2>Сигнальные индикаторы</h2><p id="meterDetails"></p><p id="meterFlags"></p><p class="dialog-note">Уровень фейдера не является уровнем сигнала. Шкала L/R и CLIP включаются только после проверки декодирования потока.</p></dialog>
   <div id="toast" class="toast hidden" role="status"></div>
 </body>

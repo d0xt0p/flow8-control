@@ -4,6 +4,7 @@ from .model import validate
 from .protocol import cc, snapshot, midi_channel, cc_to_db
 from .parameters import parameter_packet
 from .parameters import INPUTS
+from .ble_protocol import SNAPSHOT_KINDS
 
 LOG = logging.getLogger(__name__)
 
@@ -16,6 +17,12 @@ class Controller:
     async def command(self, raw):
         command = validate(raw)
         async with self.lock:
+            if command["op"] == "snapshot_save" and command["name"] is None:
+                command["name"] = self.state.snapshot_names[command["slot"]-1] or f"Snapshot {command['slot']}"
+            if command["op"] == "snapshot_rename" and self.state.snapshot_names_known and not self.state.snapshot_names[command["slot"]-1]:
+                raise ValueError("Empty snapshot slot: save current settings before renaming")
+            if command["op"] == "snapshot" and self.state.snapshot_names_known and not self.state.snapshot_names[command["slot"]-1]:
+                raise ValueError("Cannot load an empty snapshot slot")
             if command["op"] == "phantom" and self.state.input_mute_restore is not None:
                 self.state.input_mute_restore[command["target"]] = True
             if command["op"] == "input_mute_group":
@@ -37,7 +44,11 @@ class Controller:
                 self.state.input_mute_restore[command["target"]] = True if command["op"] == "phantom" else command["value"]
             self.state.record(command)
         return {"accepted": True, "command": command,
-                "note": "Command accepted; state is confirmed only by a hardware dump"}
+                "confirmed": not self.state.demo and (command["op"] == "phones" or command["op"] in SNAPSHOT_KINDS),
+                "simulated": self.state.demo,
+                "note": "DEMO simulation" if self.state.demo else "Mixer confirmed BLE operation"
+                        if command["op"] == "phones" or command["op"] in SNAPSHOT_KINDS
+                        else "Command accepted; state is confirmed only by a hardware dump"}
 
     async def input_mute_group(self, enabled):
         if not self.state.fresh:
@@ -71,6 +82,16 @@ class Controller:
         op = command["op"]
         if op == "sync":
             self.hardware.refresh.set()
+            return
+        if op == "phones" or op in SNAPSHOT_KINDS:
+            if not self.state.ble_fresh:
+                raise OSError("Fresh BLE feedback is required for this command")
+            try:
+                async with asyncio.timeout(12):
+                    await self.hardware.send_ble(command)
+            except TimeoutError as error:
+                self.hardware.refresh.set()
+                raise OSError("BLE operation timed out; result unknown. Read state before retrying.") from error
             return
         if not self.state.fresh and not (op == "all_mute" or op == "mute" and command["value"]):
             raise OSError("Fresh mixer feedback is required for this command")
@@ -119,7 +140,12 @@ class Controller:
 
     def demo_command(self, command):
         # Simulated state is always labeled DEMO, never hardware feedback.
-        if command["op"] == "parameter":
+        if command["op"] == "phones":
+            self.state.update_phones(command["value"])
+        elif command["op"] in SNAPSHOT_KINDS:
+            self.state.snapshot_names[command["slot"]-1] = None if command["op"] == "snapshot_delete" else command["name"]
+            self.state.touch()
+        elif command["op"] == "parameter":
             self.state.set_parameter(command["target"], command["parameter"], command["value"])
         elif command["op"] in ("mute", "solo", "phantom"):
             if command["op"] == "phantom":
@@ -136,6 +162,7 @@ class Controller:
             self.state.update({command["target"]: {"cc": value, "db": round(cc_to_db(value), 2)}})
         elif command["op"] == "snapshot":
             slot = command["slot"]
+            self.state.last_loaded_slot = slot
             self.state.update({key: {"cc": max(0, 108 - slot * 3 - i * 4),
                                     "db": round(cc_to_db(max(0, 108 - slot * 3 - i * 4)), 2)}
                                for i, key in enumerate(self.state.levels)})

@@ -5,6 +5,7 @@ from pathlib import Path
 import uuid
 import os
 import time
+import math
 from .parameters import CATALOG, TARGET_NAMES
 
 from aiohttp import ClientSession
@@ -51,17 +52,19 @@ class MqttBridge:
     def publish_discovery(self):
         device = {"identifiers": ["flow8_control_" + self.instance], "name": "FLOW 8 Control",
                   "manufacturer": "Behringer", "model": "FLOW 8", "sw_version": __version__}
-        def publish(domain, key, config, feedback=False, control=False, known=None):
+        def publish(domain, key, config, feedback=False, control=False, known=None, ble=False):
             entity_device = dict(device)
             target = next((t for t in CATALOG if key.startswith(t + "_")), None)
             if key.endswith("_connection"):
                 target = None
             if key.startswith("snapshot_"):
                 target = "snapshots"
+            if key.startswith("phones_"):
+                target = "phones"
             if target:
                 entity_device["child_device"] = {
                     "identifiers": ["flow8_control_" + self.instance + "_" + target],
-                    "name": (target.upper() + " · " + TARGET_NAMES[target]) if target.startswith("ch") else TARGET_NAMES.get(target, "Snapshots")}
+                    "name": (target.upper() + " · " + TARGET_NAMES[target]) if target.startswith("ch") else TARGET_NAMES.get(target, {"phones":"PHONES", "snapshots":"Snapshots"}.get(target, target))}
             availability = [{"topic": self.base + "/bridge"}]
             if feedback:
                 availability.append({"topic": self.base + "/feedback"})
@@ -69,6 +72,8 @@ class MqttBridge:
                 availability.append({"topic": self.base + "/control"})
             if known:
                 availability.append({"topic": self.base + "/known/" + known})
+            if ble:
+                availability.append({"topic": self.base + "/ble_feedback"})
             config.update({"unique_id": self.instance + "_" + key, "device": entity_device,
                            "availability": availability, "availability_mode": "all"})
             self.client.publish(f"{self.discovery_prefix}/{domain}/{self.instance}/{key}/config",
@@ -100,6 +105,30 @@ class MqttBridge:
         for key, name, command in buttons:
             publish("button", key, {"name": name, "command_topic": self.base + "/command",
                                    "payload_press": json.dumps(command), "retain": False})
+
+        publish("number", "phones_level", {"name": "PHONES · положение", "min": 0,
+            "max": 100, "step": .1, "unit_of_measurement": "%", "mode": "slider",
+            "icon": "mdi:headphones", "optimistic": False, "retain": False,
+            "command_topic": self.base + "/phones/set", "state_topic": self.base + "/phones/state"}, ble=True)
+        publish("sensor", "phones_db", {"name": "PHONES · уровень", "unit_of_measurement": "dB",
+            "icon": "mdi:headphones", "state_topic": self.base + "/phones/db"}, ble=True)
+        for target in ("ch5", "ch6"):
+            for side in ("left", "right"):
+                publish("binary_sensor", target + "_" + side + "_connected", {
+                    "name": TARGET_NAMES[target] + ": разъём " + ("L" if side == "left" else "R"),
+                    "icon": "mdi:audio-input-stereo-minijack", "payload_on": "ON", "payload_off": "OFF",
+                    "state_topic": f"{self.base}/ports/{target}/{side}"}, ble=True)
+        for slot in range(1, 16):
+            base = f"{self.base}/snapshot/{slot}"
+            publish("text", f"snapshot_{slot}_name", {"name": f"Snapshot {slot} · имя",
+                "command_topic": base + "/name/set", "state_topic": base + "/name/state",
+                "min": 1, "max": 20, "optimistic": False, "retain": False}, ble=True)
+            for op, label in (("snapshot_save", "сохранить текущие настройки"),
+                              ("snapshot_delete", "очистить")):
+                publish("button", f"snapshot_{slot}_{op}", {
+                    "name": f"Snapshot {slot} · {label}", "enabled_by_default": False,
+                    "command_topic": self.base + "/command", "retain": False,
+                    "payload_press": json.dumps({"op": op, "slot": slot, "confirm": True})}, ble=True)
 
         # Advanced parameters use the same validated command path as the UI.
         for target, items in CATALOG.items():
@@ -170,6 +199,8 @@ class MqttBridge:
             client.subscribe(self.base + "/command", qos=0)
             client.subscribe(self.base + "/level/+/set", qos=0)
             client.subscribe(self.base + "/parameter/+/+/set", qos=0)
+            client.subscribe(self.base + "/phones/set", qos=0)
+            client.subscribe(self.base + "/snapshot/+/name/set", qos=0)
             client.subscribe(self.discovery_prefix + "/status", qos=0)
             self.loop.call_soon_threadsafe(self.on_connected)
         def disconnected(client, userdata, flags, code, properties):
@@ -213,7 +244,15 @@ class MqttBridge:
             try:
                 if time.monotonic() - received > 3:
                     raise ValueError("Expired MQTT command discarded")
-                if topic.startswith(self.base + "/parameter/"):
+                if topic == self.base + "/phones/set":
+                    value = float(payload)
+                    if not math.isfinite(value) or not 0 <= value <= 100:
+                        raise ValueError("PHONES position must be 0..100 percent")
+                    command = {"op": "phones", "value": round(value * 255 / 100)}
+                elif topic.startswith(self.base + "/snapshot/"):
+                    _, slot, _, _ = topic[len(self.base)+1:].split("/")
+                    command = {"op": "snapshot_rename", "slot": int(slot), "name": payload.decode("utf-8")}
+                elif topic.startswith(self.base + "/parameter/"):
                     _, target, parameter, suffix = topic[len(self.base)+1:].split("/")
                     item = CATALOG[target][parameter]
                     text = payload.decode("utf-8")
@@ -236,16 +275,32 @@ class MqttBridge:
             if self.client.is_connected():
                 fresh = self.state.fresh
                 known = tuple((t, p, v is not None) for t, values in self.state.parameters.items() for p, v in values.items())
-                availability = (fresh, self.state.connection["usb"], known, self.publish_revision)
+                availability = (fresh, self.state.connection["usb"], self.state.ble_fresh, known, self.publish_revision)
                 if availability != self.availability_signature:
                     self.client.publish(self.base + "/feedback", "online" if fresh else "offline", retain=True)
                     self.client.publish(self.base + "/control", "online" if self.state.connection["usb"] else "offline", retain=True)
+                    self.client.publish(self.base + "/ble_feedback", "online" if self.state.ble_fresh else "offline", retain=True)
                     for target, parameter, present in known:
                         self.client.publish(f"{self.base}/known/{target}/{parameter}", "online" if present else "offline", retain=True)
                     self.availability_signature = availability
                 for kind in ("usb", "ble", "mqtt", "feedback"):
                     connected = fresh if kind == "feedback" else self.state.connection[kind]
                     self.client.publish(self.base + "/connection/" + kind, "ON" if connected else "OFF")
+                ble_signature = (self.state.phones["raw"], tuple(self.state.snapshot_names),
+                                 tuple((t, tuple(p.items())) for t, p in self.state.ports.items()), self.publish_revision)
+                if self.state.ble_fresh and ble_signature != getattr(self, "ble_signature", None):
+                    raw = self.state.phones["raw"]
+                    if raw is not None:
+                        self.client.publish(self.base + "/phones/state", str(round(raw * 100 / 255, 1)))
+                        self.client.publish(self.base + "/phones/db", str(self.state.phones["db"]))
+                    for target in ("ch5", "ch6"):
+                        for side, connected in self.state.ports[target].items():
+                            if connected is not None:
+                                self.client.publish(f"{self.base}/ports/{target}/{side}", "ON" if connected else "OFF")
+                    if self.state.snapshot_names_known:
+                        for slot, name in enumerate(self.state.snapshot_names, 1):
+                            self.client.publish(f"{self.base}/snapshot/{slot}/name/state", name or "")
+                    self.ble_signature = ble_signature
                 # Meter packets and command history do not republish hundreds of parameters.
                 signature = (self.state.last_sync, self.publish_revision)
                 if signature != previous:

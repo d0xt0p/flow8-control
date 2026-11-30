@@ -1,3 +1,30 @@
+# Validation — 1.0.0-rc.1
+
+Date: 2026-11-30. Candidate hardware and native CI validation are in progress; results below distinguish tests from earlier protocol research.
+
+## Current candidate, local
+
+- 74 pytest checks: PASS, no warnings. Covers strict BLE frames/layout/names, all 256 PHONES values, matching replies, actual readback vs echo, timeout/cancellation, BlueZ ownership/cleanup and MQTT invalid-command recovery.
+- 12 standard-library core checks: PASS.
+- Standalone browser smoke: PASS; earlier full live Ingress-prefix HTTP/WebSocket run passed and is being rerun after final cleanup.
+- Browser scenarios: short/long press suppression, MUTE restore and colours, PHONES, snapshot save/rename/clear confirmations, reconnect guards and widths 1440/600/390.
+- CUA visual review: PHONES and snapshot editor dialogs verified.
+- WebSocket test: catalogue sent only on bootstrap; meter-only update stays below 400 bytes and omits parameter data.
+- No hardware/options/private captures are included in the public source allowlist.
+
+## Prior real-device protocol verification
+
+- PHONES 192 → 190 → 192, actual full-state readback and restoration.
+- Snapshot slot 15 save, rename, clear; occupied 1–4 untouched.
+- Physical 5L unplug/replug while source powered off; insertion message independent of ACTIVE/HIDDEN and sound.
+- Candidate reuses those independently implemented wire facts; earlier isolated tests do not substitute for integrated candidate validation.
+
+## Remaining limits
+
+VU/CLIP calibration, MON2 processing feedback, XLR presence, per-control processing validation and physical tests of line inputs 6R/7L/8R remain incomplete. The release candidate does not infer device models. Do not test phantom power on an unprepared microphone connection.
+
+## Previous release record
+
 # Validation — 0.9.0-beta.2
 
 Date:2026-11-29. Beta1 baseline is documented in the previous release.
