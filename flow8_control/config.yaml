@@ -59,4 +59,3 @@ schema:
   mqtt_password: password
   mqtt_tls: bool
   mqtt_discovery_prefix: str
-

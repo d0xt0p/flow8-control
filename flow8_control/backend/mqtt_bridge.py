@@ -319,4 +319,3 @@ class MqttBridge:
                             self.client.publish(base + "/value", str(entry["value"]))
                     previous = signature
             await asyncio.sleep(1)
-

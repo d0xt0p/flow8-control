@@ -81,4 +81,3 @@ def test_state_freshness_and_commands_do_not_fake_feedback(monkeypatch):
 def test_level_conversion_roundtrip():
     for value in range(128):
         assert db_to_cc(cc_to_db(value)) == value
-

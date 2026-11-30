@@ -340,4 +340,3 @@ class Hardware:
                     await asyncio.wait_for(self.stop.wait(), min(30, 3 * 2**min(failures, 4)))
                 except TimeoutError:
                     pass
-

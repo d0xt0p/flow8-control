@@ -34,7 +34,10 @@ configuration:
     description: "Manual broker port; default 1883. Set your broker TLS port separately when enabling TLS, often 8883. Automatic mode uses the Supervisor service port."
   mqtt_username:
     name: "MQTT username"
-    description: "Manual broker username, used only when lude it from public bug reports."
+    description: "Manual broker username, used only when a broker address is set. Automatic mode uses Supervisor service credentials."
+  mqtt_password:
+    name: "MQTT password"
+    description: "Manual broker password, used only when a broker address is set. Never included in the web state API. Exclude it from public bug reports."
   mqtt_tls:
     name: "MQTT TLS encryption"
     description: "Enable TLS with certificate verification for a manual broker. Configure its port separately. Automatic mode uses Supervisor service settings."

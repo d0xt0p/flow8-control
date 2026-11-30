@@ -99,5 +99,3 @@ class SysExReader:
                     if len(self.pending) > 65536:
                         self.pending.clear()
         return messages
-
-

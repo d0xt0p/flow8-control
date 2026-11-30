@@ -30,4 +30,3 @@ paho-mqtt (EPL-2.0 / EDL-1.0), Bleak (MIT), and their dependencies.
 
 Behringer and FLOW 8 identify the compatible hardware. This independent project
 is not affiliated with, sponsored by or approved by Behringer / Music Tribe.
-

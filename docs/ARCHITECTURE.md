@@ -21,4 +21,3 @@ Feedback is a periodic snapshot of state, not a continuous audio/VU meter. The
 encoder ring depicts the selected output's confirmed fader level, not audio signal.
 Physical faders are not motorized; the panel depicts stored mixer state, not the
 mechanical position of a fader cap after a remotely loaded snapshot.
-

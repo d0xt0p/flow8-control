@@ -79,4 +79,3 @@ python -m backend.app --demo
 Open `http://127.0.0.1:8099`. For browser checks install Playwright/Chromium and run `node tools/browser_smoke.cjs`. `FLOW8_TEST_URL` selects a running DEMO service; `PLAYWRIGHT_EXECUTABLE_PATH` can select a browser. Package with `python tools/package.py`; local handoffs, dumps and hardware settings are excluded.
 
 License: MIT for this implementation. [Research attribution and dependencies](THIRD_PARTY.md). This project is independent of Behringer / Music Tribe.
-

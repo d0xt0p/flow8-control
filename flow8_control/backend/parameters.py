@@ -107,4 +107,3 @@ def midi_to_physical(item, value, level=False):
         return value
     low, high = item["physical"]
     return round(low+(high-low)*value/item["max"], 2)
-

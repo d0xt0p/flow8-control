@@ -166,5 +166,3 @@ class Controller:
             self.state.update({key: {"cc": max(0, 108 - slot * 3 - i * 4),
                                     "db": round(cc_to_db(max(0, 108 - slot * 3 - i * 4)), 2)}
                                for i, key in enumerate(self.state.levels)})
-
-

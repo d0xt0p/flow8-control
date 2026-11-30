@@ -88,4 +88,3 @@ html = html.replace('href="./"', 'href="#"')
 destination = ROOT / "preview.html"
 destination.write_text(html, encoding="utf-8")
 print(destination)
-
