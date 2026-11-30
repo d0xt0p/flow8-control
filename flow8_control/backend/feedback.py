@@ -136,3 +136,4 @@ def parse_meter_packet(packet):
     # Routing and dB transfer function are not proven. Retain raw telemetry;
     # no guessed L/R, clip or dB values are published as measurements.
     return dict(raw=list(packet[2:-1]), calibrated=False, left_db=None, right_db=None, clip_left=None, clip_right=None)
+

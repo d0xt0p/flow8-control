@@ -1,7 +1,7 @@
 """Bounded FLOW 8 BLE framing and verified control/feedback formats.
 
 Own implementation from observed wire facts; no mobile application code/assets.
-See docs/protocol-support.md and THIRD_PARTY.md for provenance and limitations.
+See docs/PROTOCOL_SUPPORT.md and THIRD_PARTY.md for provenance and limitations.
 """
 import math
 import time

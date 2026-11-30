@@ -100,3 +100,4 @@ class SysExReader:
                         self.pending.clear()
         return messages
 
+

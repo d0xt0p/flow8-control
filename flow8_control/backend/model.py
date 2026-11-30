@@ -202,3 +202,4 @@ def validate(command):
     if op in ("all_mute", "clear_solo", "sync", "tap"):
         return {"op": op}
     raise ValueError("Unsupported command")
+
